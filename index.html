@@ -242,6 +242,9 @@
         const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         const SHARED_DOC_ID = 'tory_maale_adumim_shared_v1';
 
+        let realtimeChannel = null;
+        let autoSyncTimer = null;
+
         function setSyncStatus(text) {
             const el = document.getElementById('syncStatus');
             if (el) el.textContent = text;
@@ -270,7 +273,7 @@
 
         function getUserRoles(user, phoneKey = user?.phoneKey) {
             const roles = new Set(Array.isArray(user?.roles) ? user.roles : (user?.role ? [user.role] : ['customer']));
-            if (phoneKey && appState.businesses.some(b => b.ownerPhoneKey === phoneKey)) {
+            if (phoneKey && appState.businesses.some(b => normalizePhone(b.ownerPhoneKey) === phoneKey)) {
                 roles.add('provider');
             }
             roles.add('customer');
@@ -279,9 +282,7 @@
 
         function formatRolesLabel(user) {
             const roles = getUserRoles(user);
-            const hasProvider = roles.includes('provider');
-            if (hasProvider) return 'לקוח/ה + בעל/ת עסק';
-            return 'לקוח/ה';
+            return roles.includes('provider') ? 'לקוח/ה + בעל/ת עסק' : 'לקוח/ה';
         }
 
         function genderIcon(gender) {
@@ -333,7 +334,7 @@
             analyticsEvents: [{ time: "10:00", event: "page_view", detail: "אתחול מערכת TORY מעלה אדומים" }]
         };
 
-        const STORAGE_KEY = 'tory_maale_adumim_final_v7_roles_cloud';
+        const STORAGE_KEY = 'tory_maale_adumim_final_v8_realtime';
         let appState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(INITIAL_DATA);
         appState.users = Array.isArray(appState.users) ? appState.users : [];
         let activeBookingBizId = null;
@@ -354,6 +355,35 @@
                     ? { ...matched, phoneKey, roles: getUserRoles(matched, phoneKey) }
                     : { ...appState.currentUser, phoneKey, roles: getUserRoles(appState.currentUser, phoneKey) };
             }
+        }
+
+        function isUserTypingInModalOrForm() {
+            const active = document.activeElement;
+            if (active && (active.tagName === 'INPUT' || active.tagName === 'SELECT' || active.tagName === 'TEXTAREA')) return true;
+            return !document.getElementById('onboarding-modal')?.classList.contains('hidden')
+                || !document.getElementById('booking-modal')?.classList.contains('hidden');
+        }
+
+        function applyCloudPayload(payload) {
+            if (!payload) return;
+            const prevCurrentUser = appState.currentUser;
+            appState = { ...structuredClone(INITIAL_DATA), ...payload };
+            appState.users = Array.isArray(appState.users) ? appState.users : [];
+            appState.businesses = Array.isArray(appState.businesses) ? appState.businesses : [];
+            appState.appointments = Array.isArray(appState.appointments) ? appState.appointments : [];
+            appState.messages = Array.isArray(appState.messages) ? appState.messages : [];
+            appState.analyticsEvents = Array.isArray(appState.analyticsEvents) ? appState.analyticsEvents : [];
+            appState.currentUser = prevCurrentUser;
+            normalizeStoredUsers();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+
+            refreshProviderBusinessSelect();
+            applyFilters();
+            updateBadges();
+            updateUserPill();
+            updateNavAccessStates();
+            if (!document.getElementById('view-provider').classList.contains('hidden')) renderProviderDashboard();
+            if (!document.getElementById('view-admin').classList.contains('hidden')) renderAdminDashboard();
         }
 
         async function syncStateToCloud() {
@@ -391,16 +421,7 @@
                     return;
                 }
                 if (data?.payload) {
-                    const prevCurrentUser = appState.currentUser;
-                    appState = { ...structuredClone(INITIAL_DATA), ...data.payload };
-                    appState.users = Array.isArray(appState.users) ? appState.users : [];
-                    appState.businesses = Array.isArray(appState.businesses) ? appState.businesses : [];
-                    appState.appointments = Array.isArray(appState.appointments) ? appState.appointments : [];
-                    appState.messages = Array.isArray(appState.messages) ? appState.messages : [];
-                    appState.analyticsEvents = Array.isArray(appState.analyticsEvents) ? appState.analyticsEvents : [];
-                    appState.currentUser = prevCurrentUser;
-                    normalizeStoredUsers();
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                    applyCloudPayload(data.payload);
                 }
                 setSyncStatus('• מסונכרן לענן ✓');
             } catch (err) {
@@ -409,14 +430,35 @@
             }
         }
 
+        function setupAutoSync() {
+            if (realtimeChannel) {
+                sb.removeChannel(realtimeChannel);
+            }
+            realtimeChannel = sb
+                .channel('tory_state_live')
+                .on(
+                    'postgres_changes',
+                    { event: '*', schema: 'public', table: 'tory_state', filter: `id=eq.${SHARED_DOC_ID}` },
+                    (msg) => {
+                        if (isUserTypingInModalOrForm()) return;
+                        const nextPayload = msg.new?.payload;
+                        if (nextPayload) {
+                            applyCloudPayload(nextPayload);
+                            setSyncStatus('• עודכן אוטומטית ✓');
+                        }
+                    }
+                )
+                .subscribe();
+
+            if (autoSyncTimer) clearInterval(autoSyncTimer);
+            autoSyncTimer = setInterval(async () => {
+                if (document.hidden || isUserTypingInModalOrForm()) return;
+                await loadStateFromCloud();
+            }, 15000);
+        }
+
         async function refreshFromCloud() {
             await loadStateFromCloud();
-            refreshProviderBusinessSelect();
-            applyFilters();
-            updateBadges();
-            updateNavAccessStates();
-            if (!document.getElementById('view-provider').classList.contains('hidden')) renderProviderDashboard();
-            if (!document.getElementById('view-admin').classList.contains('hidden')) renderAdminDashboard();
         }
 
         function saveState() {
@@ -484,12 +526,7 @@
         function hasBusinessAccess() {
             const phoneKey = normalizePhone(appState.currentUser?.phoneKey);
             if (!phoneKey) return false;
-            return appState.businesses.some(b => b.ownerPhoneKey === phoneKey);
-        }
-
-        function hasAdminAccess() {
-            const phoneKey = normalizePhone(appState.currentUser?.phoneKey);
-            return isAuthorizedAdminPhone(phoneKey) && adminUnlockedPhone === phoneKey;
+            return appState.businesses.some(b => normalizePhone(b.ownerPhoneKey) === phoneKey);
         }
 
         function updateNavAccessStates() {
@@ -529,9 +566,7 @@
                     alert('הגישה לניהול ו-Analytics מותרת רק למספרים המורשים שהוגדרו.');
                     return;
                 }
-                if (adminUnlockedPhone !== phoneKey) {
-                    adminUnlockedPhone = phoneKey;
-                }
+                adminUnlockedPhone = phoneKey;
             }
 
             ['customer', 'provider', 'admin'].forEach(v => {
@@ -570,7 +605,7 @@
             const roles = new Set(Array.isArray(existing?.roles) ? existing.roles : ['customer']);
             roles.add('customer');
             if (extraRole) roles.add(extraRole);
-            if (appState.businesses.some(b => b.ownerPhoneKey === phoneKey)) roles.add('provider');
+            if (appState.businesses.some(b => normalizePhone(b.ownerPhoneKey) === phoneKey)) roles.add('provider');
 
             const user = {
                 id: existing?.id || ('usr_' + Date.now()),
@@ -611,14 +646,7 @@
             const neighborhood = document.getElementById('reg-cust-neighborhood').value;
             const street = document.getElementById('reg-cust-street').value.trim();
 
-            const user = upsertUserRecord({
-                phone: rawPhone,
-                phoneKey,
-                name: nameInput,
-                gender,
-                neighborhood,
-                street
-            });
+            const user = upsertUserRecord({ phone: rawPhone, phoneKey, name: nameInput, gender, neighborhood, street });
 
             logGAEvent(existing ? 'customer_logged_in' : 'customer_registered', `${user.phoneKey} (${gender}) [${user.roles.join(',')}]`);
             saveState();
@@ -661,15 +689,7 @@
             };
             appState.businesses.push(newBiz);
 
-            upsertUserRecord({
-                phone: rawPhone,
-                phoneKey,
-                name: bizName,
-                gender: ownerGender,
-                neighborhood,
-                street,
-                extraRole: 'provider'
-            });
+            upsertUserRecord({ phone: rawPhone, phoneKey, name: bizName, gender: ownerGender, neighborhood, street, extraRole: 'provider' });
 
             document.getElementById('filter-category').value = 'all';
             onCategoryFilterChange();
@@ -1043,6 +1063,7 @@
         window.onload = async function () {
             await loadStateFromCloud();
             initUI();
+            setupAutoSync();
             if (!appState.currentUser?.phoneKey) {
                 openOnboardingModal('customer');
             }
