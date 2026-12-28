@@ -208,7 +208,7 @@
     <footer class="bg-white border-t py-4 mt-12 text-xs text-gray-500">
         <div class="max-w-7xl mx-auto px-4 flex flex-wrap items-center justify-between gap-2">
             <span>TORY מעלה אדומים • מיכל עזרן והודיה סיני</span>
-            <button onclick="resetDemoData()" class="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 font-bold">🔄 איפוס נתוני דמו</button>
+            <button onclick="resetDemoData()" class="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 font-bold">🔄 איפוס נתונים</button>
         </div>
     </footer>
 
@@ -256,69 +256,13 @@
 
         const INITIAL_DATA = {
             currentUser: null,
-            businesses: [
-                {
-                    id: "biz_1",
-                    name: "סטודיו נועה - עיצוב ציפורניים",
-                    category: "ציפורניים",
-                    neighborhood: "נופי הסלע (07)",
-                    street: "דרך קדם",
-                    houseNumber: "14",
-                    rating: 4.9,
-                    openSlots: { [TODAY_DATE]: [540, 600, 660, 780, 840, 960] },
-                    services: [
-                        { id: "s1", name: "לק ג'ל ידיים", duration: 60, price: 120 },
-                        { id: "s2", name: "מילוי בג'ל", duration: 90, price: 170 },
-                        { id: "s3", name: "פדיקור רפואי", duration: 60, price: 180 }
-                    ]
-                },
-                {
-                    id: "biz_2",
-                    name: "קליניקת מאיה - גבות וריסים",
-                    category: "גבות + שפם",
-                    neighborhood: "מצפה נבו",
-                    street: "האלון",
-                    houseNumber: "8",
-                    rating: 4.8,
-                    openSlots: { [TODAY_DATE]: [540, 600, 720, 840, 960] },
-                    services: [
-                        { id: "s4", name: "גבות + שפם", duration: 30, price: 90 },
-                        { id: "s5", name: "הרמת ריסים", duration: 60, price: 220 }
-                    ]
-                },
-                {
-                    id: "biz_3",
-                    name: "סלון ליאור - שיער והחלקות",
-                    category: "שיער",
-                    neighborhood: "צמח השדה (06)",
-                    street: "האורן",
-                    houseNumber: "21",
-                    rating: 4.95,
-                    openSlots: { [TODAY_DATE]: [600, 720, 900] },
-                    services: [
-                        { id: "s6", name: "תספורת לאישה", duration: 60, price: 180 },
-                        { id: "s7", name: "החלקה אורגנית", duration: 120, price: 750 }
-                    ]
-                }
-            ],
-            appointments: [
-                {
-                    id: "apt_demo_1",
-                    businessId: "biz_1",
-                    serviceName: "לק ג'ל ידיים",
-                    date: TODAY_DATE,
-                    startMin: 720,
-                    duration: 60,
-                    price: 120,
-                    customerName: "תמר כהן",
-                    status: "confirmed"
-                }
-            ],
+            businesses: [],
+            appointments: [],
             messages: [],
             analyticsEvents: [{ time: "10:00", event: "page_view", detail: "אתחול מערכת TORY מעלה אדומים" }]
         };
 
-        const STORAGE_KEY = 'tory_maale_adumim_final_v2';
+        const STORAGE_KEY = 'tory_maale_adumim_final_v3';
         let appState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(INITIAL_DATA);
         let activeBookingBizId = null;
 
@@ -329,7 +273,7 @@
         }
 
         function resetDemoData() {
-            if (!confirm('לאפס את כל נתוני הדמו?')) return;
+            if (!confirm('לאפס את כל הנתונים המקומיים?')) return;
             localStorage.removeItem(STORAGE_KEY);
             appState = structuredClone(INITIAL_DATA);
             initUI();
@@ -440,8 +384,17 @@
             document.getElementById('currentUserPill').textContent = appState.currentUser ? `👩 ${appState.currentUser.name}` : '👤 כניסה / הרשמה';
         }
 
+        function getMyBookings() {
+            const activeName = appState.currentUser?.name;
+            return appState.appointments.filter(a => {
+                const statusOk = a.status === 'confirmed' || a.status === 'pending';
+                if (!statusOk) return false;
+                return activeName ? a.customerName === activeName : false;
+            });
+        }
+
         function updateBadges() {
-            const count = appState.appointments.filter(a => a.status === 'confirmed' || a.status === 'pending').length;
+            const count = getMyBookings().length;
             const b = document.getElementById('myBookingsBadge');
             b.textContent = count;
             b.classList.toggle('hidden', count === 0);
@@ -469,30 +422,35 @@
             });
 
             document.getElementById('resultsCount').textContent = matches.length;
-            document.getElementById('businessListContainer').innerHTML = matches.map(b => {
-                const slots = (b.openSlots?.[date] || []);
-                return `
-                    <div class="bg-white rounded-3xl p-6 border border-gray-200 shadow-sm space-y-3 hover:border-rose-200 transition">
-                        <div class="flex items-start justify-between">
-                            <div>
-                                <span class="text-xs font-bold text-brand-rose bg-brand-roseLight px-2.5 py-0.5 rounded-lg">${escapeHtml(b.category)}</span>
-                                <h4 class="text-lg font-extrabold mt-1">${escapeHtml(b.name)}</h4>
-                                <p class="text-xs text-gray-500">📍 ${escapeHtml(b.neighborhood)}, רח' ${escapeHtml(b.street)} <span class="text-amber-700 font-medium">(מס' בית נחשף לאחר אישור)</span></p>
+            document.getElementById('businessListContainer').innerHTML = matches.length
+                ? matches.map(b => {
+                    const slots = (b.openSlots?.[date] || []);
+                    return `
+                        <div class="bg-white rounded-3xl p-6 border border-gray-200 shadow-sm space-y-3 hover:border-rose-200 transition">
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <span class="text-xs font-bold text-brand-rose bg-brand-roseLight px-2.5 py-0.5 rounded-lg">${escapeHtml(b.category)}</span>
+                                    <h4 class="text-lg font-extrabold mt-1">${escapeHtml(b.name)}</h4>
+                                    <p class="text-xs text-gray-500">📍 ${escapeHtml(b.neighborhood)}, רח' ${escapeHtml(b.street)} <span class="text-amber-700 font-medium">(מס' בית נחשף לאחר אישור)</span></p>
+                                </div>
+                                <span class="text-sm font-extrabold">⭐ ${b.rating}</span>
                             </div>
-                            <span class="text-sm font-extrabold">⭐ ${b.rating}</span>
-                        </div>
-                        <div class="flex flex-wrap gap-1.5">
-                            ${b.services.map(s => `<span class="text-[11px] bg-gray-100 px-2.5 py-1 rounded-lg font-medium">${escapeHtml(s.name)} • ${s.price}₪</span>`).join('')}
-                        </div>
-                        <div class="text-xs font-bold ${slots.length ? 'text-emerald-700' : 'text-gray-400'}">
-                            ${slots.length ? `פנוי ב-${escapeHtml(date)}: ${slots.slice(0, 4).map(formatMinToTime).join(', ')}` : 'אין שעות פנויות בתאריך זה'}
-                        </div>
-                        <div class="flex gap-2 pt-2">
-                            <button onclick="openBookingModal('${b.id}')" class="px-4 py-2 rounded-xl bg-brand-rose hover:bg-brand-roseDark text-white text-xs font-bold">בחירת שעה חכמה</button>
-                            <button onclick="sendDemoChat('${b.id}')" class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold">💬 הודעה לעסק</button>
-                        </div>
-                    </div>`;
-            }).join('');
+                            <div class="flex flex-wrap gap-1.5">
+                                ${b.services.map(s => `<span class="text-[11px] bg-gray-100 px-2.5 py-1 rounded-lg font-medium">${escapeHtml(s.name)} • ${s.price}₪</span>`).join('')}
+                            </div>
+                            <div class="text-xs font-bold ${slots.length ? 'text-emerald-700' : 'text-gray-400'}">
+                                ${slots.length ? `פנוי ב-${escapeHtml(date)}: ${slots.slice(0, 4).map(formatMinToTime).join(', ')}` : 'אין שעות פנויות בתאריך זה'}
+                            </div>
+                            <div class="flex gap-2 pt-2">
+                                <button onclick="openBookingModal('${b.id}')" class="px-4 py-2 rounded-xl bg-brand-rose hover:bg-brand-roseDark text-white text-xs font-bold">בחירת שעה חכמה</button>
+                                <button onclick="sendDemoChat('${b.id}')" class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold">💬 הודעה לעסק</button>
+                            </div>
+                        </div>`;
+                }).join('')
+                : `<div class="col-span-full bg-white rounded-3xl p-8 border border-dashed border-gray-300 text-center space-y-2">
+                    <p class="text-sm font-bold text-gray-800">עדיין לא נרשמו עסקים במערכת</p>
+                    <p class="text-xs text-gray-500">לחצי על <strong>כניסה / הרשמה</strong> ← <strong>בעלת עסק חדש</strong> כדי להוסיף את העסק הראשון.</p>
+                </div>`;
         }
 
         function openBookingModal(bizId) {
@@ -526,6 +484,11 @@
         }
 
         function requestBooking(bizId, srvId, date, startMin) {
+            if (!appState.currentUser?.name) {
+                alert('כדי לקבוע תור, הרשמי או היכנסי קודם כלקוחה.');
+                openOnboardingModal('customer');
+                return;
+            }
             const biz = appState.businesses.find(b => b.id === bizId);
             const srv = biz.services.find(s => s.id === srvId);
             if (!biz || !srv) return;
@@ -538,7 +501,7 @@
                 startMin,
                 duration: srv.duration,
                 price: srv.price,
-                customerName: appState.currentUser?.name || 'לקוחה',
+                customerName: appState.currentUser.name,
                 status: 'pending'
             });
             logGAEvent('booking_requested', `${biz.name} - ${formatMinToTime(startMin)}`);
@@ -563,7 +526,10 @@
         }
 
         function openMyBookingsModal() {
-            const list = appState.appointments.filter(a => a.status === 'confirmed' || a.status === 'pending');
+            const list = getMyBookings();
+            const emptyMsg = appState.currentUser?.name
+                ? 'אין לך תורים פעילים כרגע.'
+                : 'היכנסי או הירשמי כלקוחה כדי לראות את התורים שלך.';
             document.getElementById('my-bookings-list').innerHTML = list.length
                 ? list.map(a => {
                     const biz = appState.businesses.find(b => b.id === a.businessId);
@@ -580,7 +546,7 @@
                             <div class="font-medium">${address}</div>
                         </div>`;
                 }).join('')
-                : '<p class="text-xs text-gray-500">אין לך תורים פעילים כרגע.</p>';
+                : `<p class="text-xs text-gray-500">${emptyMsg}</p>`;
             document.getElementById('my-bookings-modal').classList.remove('hidden');
         }
         function closeMyBookingsModal() {
@@ -588,14 +554,24 @@
         }
 
         function refreshProviderBusinessSelect() {
-            document.getElementById('provider-business-select').innerHTML = appState.businesses.map(b => `<option value="${b.id}">${escapeHtml(b.name)}</option>`).join('');
+            const sel = document.getElementById('provider-business-select');
+            sel.innerHTML = appState.businesses.length
+                ? appState.businesses.map(b => `<option value="${b.id}">${escapeHtml(b.name)}</option>`).join('')
+                : '<option value="">אין עסקים רשומים</option>';
         }
 
         function renderProviderDashboard() {
             const bizId = document.getElementById('provider-business-select').value;
             const selectedDate = document.getElementById('provider-date-select').value || TODAY_DATE;
             const biz = appState.businesses.find(b => b.id === bizId);
-            if (!biz) return;
+            if (!biz) {
+                document.getElementById('provider-kpis').innerHTML = '';
+                document.getElementById('provider-pending-list').innerHTML = '<p class="text-xs text-gray-500">אין עסקים רשומים עדיין.</p>';
+                document.getElementById('provider-timeline').innerHTML = '';
+                document.getElementById('provider-chat-panel').innerHTML = '';
+                document.getElementById('provider-chat-badge').textContent = '0 הודעות';
+                return;
+            }
 
             const dayApts = appState.appointments.filter(a => a.businessId === bizId && a.date === selectedDate);
             const confirmed = dayApts.filter(a => a.status === 'confirmed');
@@ -657,6 +633,7 @@
         function handleBlockSlot(e) {
             e.preventDefault();
             const bizId = document.getElementById('provider-business-select').value;
+            if (!bizId) return;
             const selectedDate = document.getElementById('provider-date-select').value || TODAY_DATE;
             const reason = document.getElementById('block-reason').value.trim() || 'חסימת יומן';
             const [h, m] = document.getElementById('block-start-time').value.split(':').map(Number);
