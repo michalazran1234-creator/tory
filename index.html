@@ -79,7 +79,7 @@
             <div class="flex items-center justify-between mb-4">
                 <div>
                     <h2 class="text-xl font-extrabold text-gray-900">התחברות / הרשמה ל-TORY</h2>
-                    <p class="text-xs text-gray-500">הזיני מספר טלפון להרשמה או התחברות</p>
+                    <p class="text-xs text-gray-500">הזיני מספר טלפון לזיהוי תפקידים (לקוחה / בעל עסק / שניהם)</p>
                 </div>
                 <button onclick="closeOnboardingModal()" class="p-2 rounded-xl hover:bg-gray-100 font-bold">✕</button>
             </div>
@@ -215,7 +215,7 @@
         <section id="view-admin" class="hidden space-y-6">
             <div id="admin-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
             <div class="bg-white rounded-3xl p-6 border border-gray-200">
-                <h3 class="text-lg font-extrabold mb-3">👥 משתמשים רשומים במערכת</h3>
+                <h3 class="text-lg font-extrabold mb-3">👥 משתמשים רשומים ותפקידים (לקוח / עסק / שניהם)</h3>
                 <div id="admin-users-list" class="divide-y divide-gray-100 text-xs"></div>
             </div>
             <div class="bg-white rounded-3xl p-6 border border-gray-200">
@@ -233,8 +233,8 @@
     </footer>
 
     <script>
-        const ADMIN_PIN = '5351';
-        let adminUnlocked = false;
+        const ADMIN_PHONES = ['0586877411', '0584571914'];
+        let adminUnlockedPhone = null;
 
         // Supabase Cloud Config
         const SUPABASE_URL = 'https://vemthhyebislgvruuidm.supabase.co';
@@ -257,7 +257,31 @@
         }
 
         function normalizePhone(phone) {
-            return String(phone ?? '').replace(/\D/g, '');
+            let digits = String(phone ?? '').replace(/\D/g, '');
+            if (digits.startsWith('972') && digits.length >= 11) {
+                digits = '0' + digits.slice(3);
+            }
+            return digits;
+        }
+
+        function isAuthorizedAdminPhone(phoneKey) {
+            return Boolean(phoneKey) && ADMIN_PHONES.includes(phoneKey);
+        }
+
+        function getUserRoles(user, phoneKey = user?.phoneKey) {
+            const roles = new Set(Array.isArray(user?.roles) ? user.roles : (user?.role ? [user.role] : ['customer']));
+            if (phoneKey && appState.businesses.some(b => b.ownerPhoneKey === phoneKey)) {
+                roles.add('provider');
+            }
+            roles.add('customer');
+            return [...roles];
+        }
+
+        function formatRolesLabel(user) {
+            const roles = getUserRoles(user);
+            const hasProvider = roles.includes('provider');
+            if (hasProvider) return 'לקוח/ה + בעל/ת עסק';
+            return 'לקוח/ה';
         }
 
         function genderIcon(gender) {
@@ -309,12 +333,31 @@
             analyticsEvents: [{ time: "10:00", event: "page_view", detail: "אתחול מערכת TORY מעלה אדומים" }]
         };
 
-        const STORAGE_KEY = 'tory_maale_adumim_final_v6_cloud';
+        const STORAGE_KEY = 'tory_maale_adumim_final_v7_roles_cloud';
         let appState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(INITIAL_DATA);
         appState.users = Array.isArray(appState.users) ? appState.users : [];
         let activeBookingBizId = null;
 
+        function normalizeStoredUsers() {
+            appState.users = (appState.users || []).map(u => {
+                const phoneKey = normalizePhone(u.phoneKey || u.phone);
+                return {
+                    ...u,
+                    phoneKey,
+                    roles: getUserRoles(u, phoneKey)
+                };
+            });
+            if (appState.currentUser) {
+                const phoneKey = normalizePhone(appState.currentUser.phoneKey || appState.currentUser.phone);
+                const matched = appState.users.find(u => u.phoneKey === phoneKey);
+                appState.currentUser = matched
+                    ? { ...matched, phoneKey, roles: getUserRoles(matched, phoneKey) }
+                    : { ...appState.currentUser, phoneKey, roles: getUserRoles(appState.currentUser, phoneKey) };
+            }
+        }
+
         async function syncStateToCloud() {
+            normalizeStoredUsers();
             localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
             try {
                 setSyncStatus('• שומר בענן...');
@@ -356,6 +399,7 @@
                     appState.messages = Array.isArray(appState.messages) ? appState.messages : [];
                     appState.analyticsEvents = Array.isArray(appState.analyticsEvents) ? appState.analyticsEvents : [];
                     appState.currentUser = prevCurrentUser;
+                    normalizeStoredUsers();
                     localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
                 }
                 setSyncStatus('• מסונכרן לענן ✓');
@@ -370,6 +414,7 @@
             refreshProviderBusinessSelect();
             applyFilters();
             updateBadges();
+            updateNavAccessStates();
             if (!document.getElementById('view-provider').classList.contains('hidden')) renderProviderDashboard();
             if (!document.getElementById('view-admin').classList.contains('hidden')) renderAdminDashboard();
         }
@@ -378,23 +423,25 @@
             syncStateToCloud();
             updateBadges();
             updateUserPill();
+            updateNavAccessStates();
         }
 
         function logoutUser() {
             appState.currentUser = null;
-            adminUnlocked = false;
+            adminUnlockedPhone = null;
             localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
             updateBadges();
             updateUserPill();
+            updateNavAccessStates();
             refreshProviderBusinessSelect();
-            switchView('customer');
+            switchView('customer', true);
             openOnboardingModal('customer');
         }
 
         async function resetDemoData() {
             if (!confirm('לאפס את כל הנתונים בענן ובדפדפן?')) return;
             localStorage.removeItem(STORAGE_KEY);
-            adminUnlocked = false;
+            adminUnlockedPhone = null;
             appState = structuredClone(INITIAL_DATA);
             await syncStateToCloud();
             initUI();
@@ -434,14 +481,57 @@
             return { score: 20, label: 'יוצר חור ביומן', badgeClass: 'bg-gray-100 text-gray-600' };
         }
 
-        function switchView(view) {
-            if (view === 'admin' && !adminUnlocked) {
-                const pin = prompt('הכניסי קוד מנהלת לצפייה בניהול ו-Analytics:');
-                if (pin !== ADMIN_PIN) {
-                    if (pin !== null) alert('קוד שגוי. הגישה נדחתה.');
+        function hasBusinessAccess() {
+            const phoneKey = normalizePhone(appState.currentUser?.phoneKey);
+            if (!phoneKey) return false;
+            return appState.businesses.some(b => b.ownerPhoneKey === phoneKey);
+        }
+
+        function hasAdminAccess() {
+            const phoneKey = normalizePhone(appState.currentUser?.phoneKey);
+            return isAuthorizedAdminPhone(phoneKey) && adminUnlockedPhone === phoneKey;
+        }
+
+        function updateNavAccessStates() {
+            const providerBtn = document.getElementById('nav-provider');
+            const adminBtn = document.getElementById('nav-admin');
+            const canProvider = hasBusinessAccess();
+            const phoneKey = normalizePhone(appState.currentUser?.phoneKey);
+            const isAdminPhone = isAuthorizedAdminPhone(phoneKey);
+
+            providerBtn.title = canProvider ? 'דשבורד בעל/ת עסק' : 'זמין רק למי שרשם עסק עם הטלפון שלו';
+            adminBtn.textContent = isAdminPhone ? '🔓 ניהול ו-Analytics' : '🔒 ניהול ו-Analytics';
+        }
+
+        function switchView(view, skipGuard = false) {
+            const phoneKey = normalizePhone(appState.currentUser?.phoneKey);
+
+            if (!skipGuard && view === 'provider') {
+                if (!phoneKey) {
+                    alert('יש להירשם כבעל/ת עסק כדי לגשת לתצוגת בעל/ת עסק.');
+                    openOnboardingModal('business');
                     return;
                 }
-                adminUnlocked = true;
+                if (!hasBusinessAccess()) {
+                    alert('אין לך עסק רשום על מספר הטלפון הזה, ולכן הגישה לתצוגת בעל/ת עסק חסומה. ניתן לרשום עסק בלשונית "בעל/ת עסק חדש".');
+                    openOnboardingModal('business');
+                    return;
+                }
+            }
+
+            if (!skipGuard && view === 'admin') {
+                if (!phoneKey) {
+                    alert('הגישה לניהול ו-Analytics מותרת רק למספרים מורשים. יש להירשם/להתחבר תחילה.');
+                    openOnboardingModal('customer');
+                    return;
+                }
+                if (!isAuthorizedAdminPhone(phoneKey)) {
+                    alert('הגישה לניהול ו-Analytics מותרת רק למספרים המורשים שהוגדרו.');
+                    return;
+                }
+                if (adminUnlockedPhone !== phoneKey) {
+                    adminUnlockedPhone = phoneKey;
+                }
             }
 
             ['customer', 'provider', 'admin'].forEach(v => {
@@ -451,6 +541,7 @@
                     ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-brand-rose text-white shadow-sm'
                     : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-gray-600 hover:bg-gray-200/70';
             });
+            updateNavAccessStates();
             if (view === 'provider') {
                 refreshProviderBusinessSelect();
                 renderProviderDashboard();
@@ -473,6 +564,38 @@
             document.getElementById('tab-reg-biz').className = !isCust ? 'flex-1 py-2 rounded-xl text-xs font-bold bg-white shadow-sm text-brand-rose' : 'flex-1 py-2 rounded-xl text-xs font-bold text-gray-600';
         }
 
+        function upsertUserRecord({ phone, phoneKey, name, gender, neighborhood, street, extraRole }) {
+            const existingIdx = appState.users.findIndex(u => normalizePhone(u.phoneKey || u.phone) === phoneKey);
+            const existing = existingIdx !== -1 ? appState.users[existingIdx] : null;
+            const roles = new Set(Array.isArray(existing?.roles) ? existing.roles : ['customer']);
+            roles.add('customer');
+            if (extraRole) roles.add(extraRole);
+            if (appState.businesses.some(b => b.ownerPhoneKey === phoneKey)) roles.add('provider');
+
+            const user = {
+                id: existing?.id || ('usr_' + Date.now()),
+                role: roles.has('provider') ? 'provider' : 'customer',
+                roles: [...roles],
+                phone: phone || existing?.phone || phoneKey,
+                phoneKey,
+                name: name || existing?.name || '',
+                gender: gender || existing?.gender || 'female',
+                neighborhood: neighborhood || existing?.neighborhood || '',
+                street: street || existing?.street || ''
+            };
+
+            if (existingIdx !== -1) {
+                appState.users[existingIdx] = user;
+            } else {
+                appState.users.push(user);
+            }
+            appState.currentUser = user;
+            if (adminUnlockedPhone && adminUnlockedPhone !== phoneKey) {
+                adminUnlockedPhone = null;
+            }
+            return user;
+        }
+
         function submitCustomerRegistration(e) {
             e.preventDefault();
             const rawPhone = document.getElementById('reg-cust-phone').value.trim();
@@ -482,25 +605,22 @@
                 return;
             }
 
-            const existingUser = appState.users.find(u => u.phoneKey === phoneKey);
+            const existing = appState.users.find(u => normalizePhone(u.phoneKey || u.phone) === phoneKey);
             const nameInput = document.getElementById('reg-cust-name').value.trim();
             const gender = document.getElementById('reg-cust-gender').value;
             const neighborhood = document.getElementById('reg-cust-neighborhood').value;
             const street = document.getElementById('reg-cust-street').value.trim();
 
-            const user = existingUser
-                ? { ...existingUser, name: nameInput || existingUser.name, gender, neighborhood, street }
-                : { id: 'usr_' + Date.now(), role: 'customer', phone: rawPhone, phoneKey, name: nameInput, gender, neighborhood, street };
+            const user = upsertUserRecord({
+                phone: rawPhone,
+                phoneKey,
+                name: nameInput,
+                gender,
+                neighborhood,
+                street
+            });
 
-            if (!existingUser) {
-                appState.users.push(user);
-            } else {
-                const idx = appState.users.findIndex(u => u.phoneKey === phoneKey);
-                if (idx !== -1) appState.users[idx] = user;
-            }
-            appState.currentUser = user;
-
-            logGAEvent(existingUser ? 'customer_logged_in' : 'customer_registered', `${user.phoneKey} (${gender})`);
+            logGAEvent(existing ? 'customer_logged_in' : 'customer_registered', `${user.phoneKey} (${gender}) [${user.roles.join(',')}]`);
             saveState();
             refreshProviderBusinessSelect();
             closeOnboardingModal();
@@ -518,14 +638,17 @@
 
             const bizName = document.getElementById('reg-biz-name').value.trim();
             const ownerGender = document.getElementById('reg-biz-gender').value;
+            const neighborhood = document.getElementById('reg-biz-neighborhood').value;
+            const street = document.getElementById('reg-biz-street').value.trim();
+
             const newBiz = {
                 id: 'biz_' + Date.now(),
                 ownerPhoneKey: phoneKey,
                 ownerGender,
                 name: bizName,
                 category: document.getElementById('reg-biz-category').value,
-                neighborhood: document.getElementById('reg-biz-neighborhood').value,
-                street: document.getElementById('reg-biz-street').value.trim(),
+                neighborhood,
+                street,
                 houseNumber: document.getElementById('reg-biz-house').value.trim(),
                 rating: 5.0,
                 openSlots: { [TODAY_DATE]: [540, 660, 780, 900, 1020] },
@@ -538,28 +661,16 @@
             };
             appState.businesses.push(newBiz);
 
-            const existingUser = appState.users.find(u => u.phoneKey === phoneKey);
-            const user = existingUser
-                ? { ...existingUser, role: 'provider', gender: ownerGender }
-                : {
-                    id: 'usr_' + Date.now(),
-                    role: 'provider',
-                    phone: rawPhone,
-                    phoneKey,
-                    name: bizName,
-                    gender: ownerGender,
-                    neighborhood: newBiz.neighborhood,
-                    street: newBiz.street
-                };
-            if (!existingUser) {
-                appState.users.push(user);
-            } else {
-                const idx = appState.users.findIndex(u => u.phoneKey === phoneKey);
-                if (idx !== -1) appState.users[idx] = user;
-            }
-            appState.currentUser = user;
+            upsertUserRecord({
+                phone: rawPhone,
+                phoneKey,
+                name: bizName,
+                gender: ownerGender,
+                neighborhood,
+                street,
+                extraRole: 'provider'
+            });
 
-            // Reset filters so the newly added business is immediately visible
             document.getElementById('filter-category').value = 'all';
             onCategoryFilterChange();
             document.getElementById('filter-neighborhood').value = 'all';
@@ -569,14 +680,15 @@
             refreshProviderBusinessSelect();
             closeOnboardingModal();
             applyFilters();
-            alert(`העסק "${newBiz.name}" נרשם בהצלחה ומופיע עכשיו לכולם!`);
+            alert(`העסק "${newBiz.name}" נרשם בהצלחה! הטלפון שלך מזוהה כעת גם כבעל/ת עסק וגם כלקוח/ה.`);
         }
 
         function updateUserPill() {
             const pill = document.getElementById('currentUserPill');
             const logoutBtn = document.getElementById('logoutBtn');
             if (appState.currentUser?.name) {
-                pill.textContent = `${genderIcon(appState.currentUser.gender)} ${appState.currentUser.name}`;
+                const roleBadge = hasBusinessAccess() ? ' • עסק+לקוח' : '';
+                pill.textContent = `${genderIcon(appState.currentUser.gender)} ${appState.currentUser.name}${roleBadge}`;
                 logoutBtn.classList.remove('hidden');
             } else {
                 pill.textContent = '👤 כניסה / הרשמה';
@@ -585,11 +697,11 @@
         }
 
         function getMyBookings() {
-            const activePhoneKey = appState.currentUser?.phoneKey;
+            const activePhoneKey = normalizePhone(appState.currentUser?.phoneKey);
             if (!activePhoneKey) return [];
             return appState.appointments.filter(a =>
                 (a.status === 'confirmed' || a.status === 'pending') &&
-                a.customerPhoneKey === activePhoneKey
+                normalizePhone(a.customerPhoneKey) === activePhoneKey
             );
         }
 
@@ -709,7 +821,7 @@
                 price: srv.price,
                 customerName: appState.currentUser.name,
                 customerGender: appState.currentUser.gender,
-                customerPhoneKey: appState.currentUser.phoneKey,
+                customerPhoneKey: normalizePhone(appState.currentUser.phoneKey),
                 status: 'pending'
             });
             logGAEvent('booking_requested', `${biz.name} - ${formatMinToTime(startMin)}`);
@@ -731,7 +843,7 @@
                 businessId: bizId,
                 customerName: appState.currentUser.name,
                 customerGender: appState.currentUser.gender,
-                customerPhoneKey: appState.currentUser.phoneKey,
+                customerPhoneKey: normalizePhone(appState.currentUser.phoneKey),
                 text
             });
             logGAEvent('chat_message_sent', bizId);
@@ -769,9 +881,9 @@
         }
 
         function getMyBusinesses() {
-            const activePhoneKey = appState.currentUser?.phoneKey;
+            const activePhoneKey = normalizePhone(appState.currentUser?.phoneKey);
             if (!activePhoneKey) return [];
-            return appState.businesses.filter(b => b.ownerPhoneKey === activePhoneKey);
+            return appState.businesses.filter(b => normalizePhone(b.ownerPhoneKey) === activePhoneKey);
         }
 
         function refreshProviderBusinessSelect() {
@@ -898,7 +1010,7 @@
             document.getElementById('admin-users-list').innerHTML = appState.users.length
                 ? appState.users.map(u => `
                     <div class="py-2 flex flex-wrap justify-between gap-2">
-                        <span><strong>${genderIcon(u.gender)} ${escapeHtml(u.name)}</strong> • ${escapeHtml(u.role === 'provider' ? 'בעל/ת עסק' : 'לקוח/ה')} (${genderLabel(u.gender)})</span>
+                        <span><strong>${genderIcon(u.gender)} ${escapeHtml(u.name)}</strong> • ${escapeHtml(formatRolesLabel(u))} (${genderLabel(u.gender)})</span>
                         <span class="text-gray-500">${escapeHtml(u.phone)} • ${escapeHtml(u.neighborhood || '')}</span>
                     </div>`).join('')
                 : '<p class="text-gray-500 py-2">עדיין לא נרשמו משתמשים.</p>';
@@ -925,6 +1037,7 @@
             onCategoryFilterChange();
             updateUserPill();
             updateBadges();
+            updateNavAccessStates();
         }
 
         window.onload = async function () {
