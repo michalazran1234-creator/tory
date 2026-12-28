@@ -60,6 +60,7 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <button onclick="openOnboardingModal('customer')" id="currentUserPill" class="px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold">👤 כניסה / הרשמה</button>
+                    <button onclick="logoutUser()" id="logoutBtn" class="hidden px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold">יציאה</button>
                     <button onclick="openMyBookingsModal()" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-roseLight hover:bg-rose-200/70 text-brand-roseDark text-sm font-bold">
                         <span>🗓️ התורים שלי</span>
                         <span id="myBookingsBadge" class="hidden px-2 py-0.5 text-xs rounded-full bg-brand-rose text-white font-extrabold">0</span>
@@ -73,7 +74,10 @@
     <div id="onboarding-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-rose-100 max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between mb-4">
-                <h2 class="text-xl font-extrabold text-gray-900">הצטרפות / כניסה ל-TORY</h2>
+                <div>
+                    <h2 class="text-xl font-extrabold text-gray-900">התחברות / הרשמה ל-TORY</h2>
+                    <p class="text-xs text-gray-500">הזיני מספר טלפון להרשמה או התחברות</p>
+                </div>
                 <button onclick="closeOnboardingModal()" class="p-2 rounded-xl hover:bg-gray-100 font-bold">✕</button>
             </div>
             <div class="flex gap-2 bg-gray-100 p-1 rounded-2xl mb-4">
@@ -82,14 +86,15 @@
             </div>
 
             <form id="form-reg-cust" onsubmit="submitCustomerRegistration(event)" class="space-y-3">
+                <input type="tel" id="reg-cust-phone" required pattern="[0-9\-+\s]{9,15}" placeholder="טלפון נייד (05X-XXXXXXX) – חובה" class="w-full rounded-xl border border-brand-rose/40 bg-rose-50/30 px-4 py-2.5 text-sm font-medium">
                 <input type="text" id="reg-cust-name" required placeholder="שם מלא" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-2.5 text-sm">
-                <input type="tel" id="reg-cust-phone" required placeholder="טלפון נייד (05X-XXXXXXX)" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-2.5 text-sm">
                 <select id="reg-cust-neighborhood" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-2.5 text-sm font-medium"></select>
                 <input type="text" id="reg-cust-street" list="maale-adumim-streets-list" required placeholder="רחוב במעלה אדומים" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-2.5 text-sm">
-                <button type="submit" class="w-full py-3 rounded-2xl bg-brand-rose text-white font-extrabold text-sm">כניסה כלקוחה ←</button>
+                <button type="submit" class="w-full py-3 rounded-2xl bg-brand-rose text-white font-extrabold text-sm">התחברות / הרשמה כלקוחה ←</button>
             </form>
 
             <form id="form-reg-biz" onsubmit="submitBusinessRegistration(event)" class="hidden space-y-3">
+                <input type="tel" id="reg-biz-phone" required pattern="[0-9\-+\s]{9,15}" placeholder="טלפון נייד של בעלת העסק (05X-XXXXXXX) – חובה" class="w-full rounded-xl border border-brand-rose/40 bg-rose-50/30 px-4 py-2.5 text-sm font-medium">
                 <input type="text" id="reg-biz-name" required placeholder="שם העסק (לדוגמה: סטודיו שירה - ציפורניים)" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-2.5 text-sm">
                 <select id="reg-biz-category" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-2.5 text-sm font-medium"></select>
                 <div class="grid grid-cols-2 gap-2">
@@ -222,6 +227,10 @@
                 .replace(/'/g, '&#39;');
         }
 
+        function normalizePhone(phone) {
+            return String(phone ?? '').replace(/\D/g, '');
+        }
+
         const OFFICIAL_SERVICE_CATALOG = {
             "ציפורניים": ["לק ג'ל ידיים", "מניקור", "מילוי בג'ל", "בניה בידיים בג'ל", "הסרת לק ג'ל", "פדיקור רפואי", "לק ג'ל רגליים"],
             "גבות + שפם": ["גבות", "שפם", "גבות + שפם", "הרמת גבות", "הרמת ריסים", "הלחמת ריסים קלאסי", "הלחמת ריסים ווליום"],
@@ -255,6 +264,7 @@
         const TODAY_DATE = getOffsetDateStr(0);
 
         const INITIAL_DATA = {
+            users: [],
             currentUser: null,
             businesses: [],
             appointments: [],
@@ -262,8 +272,9 @@
             analyticsEvents: [{ time: "10:00", event: "page_view", detail: "אתחול מערכת TORY מעלה אדומים" }]
         };
 
-        const STORAGE_KEY = 'tory_maale_adumim_final_v3';
+        const STORAGE_KEY = 'tory_maale_adumim_final_v4';
         let appState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(INITIAL_DATA);
+        appState.users = Array.isArray(appState.users) ? appState.users : [];
         let activeBookingBizId = null;
 
         function saveState() {
@@ -272,11 +283,18 @@
             updateUserPill();
         }
 
+        function logoutUser() {
+            appState.currentUser = null;
+            saveState();
+            openOnboardingModal('customer');
+        }
+
         function resetDemoData() {
             if (!confirm('לאפס את כל הנתונים המקומיים?')) return;
             localStorage.removeItem(STORAGE_KEY);
             appState = structuredClone(INITIAL_DATA);
             initUI();
+            openOnboardingModal('customer');
         }
 
         function logGAEvent(event, detail) {
@@ -341,13 +359,26 @@
 
         function submitCustomerRegistration(e) {
             e.preventDefault();
-            appState.currentUser = {
-                name: document.getElementById('reg-cust-name').value.trim(),
-                phone: document.getElementById('reg-cust-phone').value.trim(),
-                neighborhood: document.getElementById('reg-cust-neighborhood').value,
-                street: document.getElementById('reg-cust-street').value.trim()
-            };
-            logGAEvent('customer_registered', appState.currentUser.name);
+            const rawPhone = document.getElementById('reg-cust-phone').value.trim();
+            const phoneKey = normalizePhone(rawPhone);
+            if (phoneKey.length < 9) {
+                alert('יש להזין מספר טלפון תקין.');
+                return;
+            }
+
+            const existingUser = appState.users.find(u => u.phoneKey === phoneKey);
+            const nameInput = document.getElementById('reg-cust-name').value.trim();
+            const neighborhood = document.getElementById('reg-cust-neighborhood').value;
+            const street = document.getElementById('reg-cust-street').value.trim();
+
+            const user = existingUser
+                ? { ...existingUser, name: nameInput || existingUser.name, neighborhood, street }
+                : { id: 'usr_' + Date.now(), role: 'customer', phone: rawPhone, phoneKey, name: nameInput, neighborhood, street };
+
+            if (!existingUser) appState.users.push(user);
+            appState.currentUser = user;
+
+            logGAEvent(existingUser ? 'customer_logged_in' : 'customer_registered', user.phoneKey);
             saveState();
             closeOnboardingModal();
             applyFilters();
@@ -355,9 +386,18 @@
 
         function submitBusinessRegistration(e) {
             e.preventDefault();
+            const rawPhone = document.getElementById('reg-biz-phone').value.trim();
+            const phoneKey = normalizePhone(rawPhone);
+            if (phoneKey.length < 9) {
+                alert('יש להזין מספר טלפון תקין.');
+                return;
+            }
+
+            const bizName = document.getElementById('reg-biz-name').value.trim();
             const newBiz = {
                 id: 'biz_' + Date.now(),
-                name: document.getElementById('reg-biz-name').value.trim(),
+                ownerPhoneKey: phoneKey,
+                name: bizName,
                 category: document.getElementById('reg-biz-category').value,
                 neighborhood: document.getElementById('reg-biz-neighborhood').value,
                 street: document.getElementById('reg-biz-street').value.trim(),
@@ -372,6 +412,20 @@
                 }]
             };
             appState.businesses.push(newBiz);
+
+            const existingUser = appState.users.find(u => u.phoneKey === phoneKey);
+            const user = existingUser || {
+                id: 'usr_' + Date.now(),
+                role: 'provider',
+                phone: rawPhone,
+                phoneKey,
+                name: bizName,
+                neighborhood: newBiz.neighborhood,
+                street: newBiz.street
+            };
+            if (!existingUser) appState.users.push(user);
+            appState.currentUser = user;
+
             logGAEvent('business_registered', newBiz.name);
             saveState();
             refreshProviderBusinessSelect();
@@ -381,16 +435,24 @@
         }
 
         function updateUserPill() {
-            document.getElementById('currentUserPill').textContent = appState.currentUser ? `👩 ${appState.currentUser.name}` : '👤 כניסה / הרשמה';
+            const pill = document.getElementById('currentUserPill');
+            const logoutBtn = document.getElementById('logoutBtn');
+            if (appState.currentUser?.name) {
+                pill.textContent = `👩 ${appState.currentUser.name}`;
+                logoutBtn.classList.remove('hidden');
+            } else {
+                pill.textContent = '👤 כניסה / הרשמה';
+                logoutBtn.classList.add('hidden');
+            }
         }
 
         function getMyBookings() {
-            const activeName = appState.currentUser?.name;
-            return appState.appointments.filter(a => {
-                const statusOk = a.status === 'confirmed' || a.status === 'pending';
-                if (!statusOk) return false;
-                return activeName ? a.customerName === activeName : false;
-            });
+            const activePhoneKey = appState.currentUser?.phoneKey;
+            if (!activePhoneKey) return [];
+            return appState.appointments.filter(a =>
+                (a.status === 'confirmed' || a.status === 'pending') &&
+                a.customerPhoneKey === activePhoneKey
+            );
         }
 
         function updateBadges() {
@@ -454,6 +516,10 @@
         }
 
         function openBookingModal(bizId) {
+            if (!appState.currentUser?.phoneKey) {
+                openOnboardingModal('customer');
+                return;
+            }
             activeBookingBizId = bizId;
             const biz = appState.businesses.find(b => b.id === bizId);
             if (!biz) return;
@@ -484,8 +550,7 @@
         }
 
         function requestBooking(bizId, srvId, date, startMin) {
-            if (!appState.currentUser?.name) {
-                alert('כדי לקבוע תור, הרשמי או היכנסי קודם כלקוחה.');
+            if (!appState.currentUser?.phoneKey) {
                 openOnboardingModal('customer');
                 return;
             }
@@ -502,6 +567,7 @@
                 duration: srv.duration,
                 price: srv.price,
                 customerName: appState.currentUser.name,
+                customerPhoneKey: appState.currentUser.phoneKey,
                 status: 'pending'
             });
             logGAEvent('booking_requested', `${biz.name} - ${formatMinToTime(startMin)}`);
@@ -512,12 +578,17 @@
         }
 
         function sendDemoChat(bizId) {
+            if (!appState.currentUser?.phoneKey) {
+                openOnboardingModal('customer');
+                return;
+            }
             const text = prompt('מה תרצי לשאול את העסק?');
             if (!text) return;
             appState.messages.push({
                 id: 'msg_' + Date.now(),
                 businessId: bizId,
-                customerName: appState.currentUser?.name || 'לקוחה',
+                customerName: appState.currentUser.name,
+                customerPhoneKey: appState.currentUser.phoneKey,
                 text
             });
             logGAEvent('chat_message_sent', bizId);
@@ -526,10 +597,11 @@
         }
 
         function openMyBookingsModal() {
+            if (!appState.currentUser?.phoneKey) {
+                openOnboardingModal('customer');
+                return;
+            }
             const list = getMyBookings();
-            const emptyMsg = appState.currentUser?.name
-                ? 'אין לך תורים פעילים כרגע.'
-                : 'היכנסי או הירשמי כלקוחה כדי לראות את התורים שלך.';
             document.getElementById('my-bookings-list').innerHTML = list.length
                 ? list.map(a => {
                     const biz = appState.businesses.find(b => b.id === a.businessId);
@@ -546,7 +618,7 @@
                             <div class="font-medium">${address}</div>
                         </div>`;
                 }).join('')
-                : `<p class="text-xs text-gray-500">${emptyMsg}</p>`;
+                : '<p class="text-xs text-gray-500">אין לך תורים פעילים כרגע.</p>';
             document.getElementById('my-bookings-modal').classList.remove('hidden');
         }
         function closeMyBookingsModal() {
@@ -696,7 +768,12 @@
             updateBadges();
         }
 
-        window.onload = initUI;
+        window.onload = function () {
+            initUI();
+            if (!appState.currentUser?.phoneKey) {
+                openOnboardingModal('customer');
+            }
+        };
     </script>
 </body>
 </html>
