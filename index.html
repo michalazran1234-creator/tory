@@ -15,6 +15,9 @@
     </script>
     <!-- End Google tag (gtag.js) -->
 
+    <!-- Supabase SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -50,7 +53,7 @@
                     <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-brand-rose to-pink-600 text-white flex items-center justify-center font-extrabold text-xl shadow-md">T</div>
                     <div>
                         <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-gray-900">TORY <span class="text-brand-rose">מעלה אדומים</span></h1>
-                        <p class="text-[11px] text-gray-500 font-medium">מערכת חכמה לניהול, דירוג ואופטימיזציית תורים</p>
+                        <p class="text-[11px] text-gray-500 font-medium">מערכת חכמה לניהול, דירוג ואופטימיזציית תורים <span id="syncStatus" class="text-emerald-600 font-bold"></span></p>
                     </div>
                 </div>
                 <div class="flex items-center gap-1.5 bg-gray-100 p-1 rounded-2xl overflow-x-auto">
@@ -165,7 +168,7 @@
             </div>
             <div class="flex items-center justify-between">
                 <h3 class="text-lg font-extrabold text-gray-900">נמצאו <span id="resultsCount" class="text-brand-rose">0</span> עסקים מומלצים</h3>
-                <span class="text-xs text-gray-500">מדורג לפי מרחק, דירוג ואלגוריתם אופטימיזציה</span>
+                <button onclick="refreshFromCloud()" class="text-xs font-bold text-brand-rose hover:underline">🔄 רענון מהענן</button>
             </div>
             <div id="businessListContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></div>
         </section>
@@ -212,6 +215,10 @@
         <section id="view-admin" class="hidden space-y-6">
             <div id="admin-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
             <div class="bg-white rounded-3xl p-6 border border-gray-200">
+                <h3 class="text-lg font-extrabold mb-3">👥 משתמשים רשומים במערכת</h3>
+                <div id="admin-users-list" class="divide-y divide-gray-100 text-xs"></div>
+            </div>
+            <div class="bg-white rounded-3xl p-6 border border-gray-200">
                 <h3 class="text-lg font-extrabold mb-3">📡 Google Analytics 4 (G-X1XSLZXWG8) – יומן אירועים</h3>
                 <div id="ga-events-feed" class="divide-y divide-gray-100"></div>
             </div>
@@ -228,6 +235,17 @@
     <script>
         const ADMIN_PIN = '5351';
         let adminUnlocked = false;
+
+        // Supabase Cloud Config
+        const SUPABASE_URL = 'https://vemthhyebislgvruuidm.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_GkQW-y7gNIHtUdEVyy55QA_3oaBSVQh';
+        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const SHARED_DOC_ID = 'tory_maale_adumim_shared_v1';
+
+        function setSyncStatus(text) {
+            const el = document.getElementById('syncStatus');
+            if (el) el.textContent = text;
+        }
 
         function escapeHtml(str) {
             return String(str ?? '')
@@ -291,13 +309,73 @@
             analyticsEvents: [{ time: "10:00", event: "page_view", detail: "אתחול מערכת TORY מעלה אדומים" }]
         };
 
-        const STORAGE_KEY = 'tory_maale_adumim_final_v5';
+        const STORAGE_KEY = 'tory_maale_adumim_final_v6_cloud';
         let appState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(INITIAL_DATA);
         appState.users = Array.isArray(appState.users) ? appState.users : [];
         let activeBookingBizId = null;
 
-        function saveState() {
+        async function syncStateToCloud() {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            try {
+                setSyncStatus('• שומר בענן...');
+                const payloadToSave = { ...appState, currentUser: null };
+                const { error } = await sb
+                    .from('tory_state')
+                    .upsert({ id: SHARED_DOC_ID, payload: payloadToSave, updated_at: new Date().toISOString() });
+                if (error) {
+                    console.error('Supabase save error:', error);
+                    setSyncStatus('• שגיאת סנכרון');
+                } else {
+                    setSyncStatus('• מסונכרן לענן ✓');
+                }
+            } catch (err) {
+                console.error(err);
+                setSyncStatus('• אופליין');
+            }
+        }
+
+        async function loadStateFromCloud() {
+            try {
+                setSyncStatus('• טוען מהענן...');
+                const { data, error } = await sb
+                    .from('tory_state')
+                    .select('payload')
+                    .eq('id', SHARED_DOC_ID)
+                    .maybeSingle();
+                if (error) {
+                    console.error('Supabase load error:', error);
+                    setSyncStatus('• אופליין');
+                    return;
+                }
+                if (data?.payload) {
+                    const prevCurrentUser = appState.currentUser;
+                    appState = { ...structuredClone(INITIAL_DATA), ...data.payload };
+                    appState.users = Array.isArray(appState.users) ? appState.users : [];
+                    appState.businesses = Array.isArray(appState.businesses) ? appState.businesses : [];
+                    appState.appointments = Array.isArray(appState.appointments) ? appState.appointments : [];
+                    appState.messages = Array.isArray(appState.messages) ? appState.messages : [];
+                    appState.analyticsEvents = Array.isArray(appState.analyticsEvents) ? appState.analyticsEvents : [];
+                    appState.currentUser = prevCurrentUser;
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                }
+                setSyncStatus('• מסונכרן לענן ✓');
+            } catch (err) {
+                console.error(err);
+                setSyncStatus('• אופליין');
+            }
+        }
+
+        async function refreshFromCloud() {
+            await loadStateFromCloud();
+            refreshProviderBusinessSelect();
+            applyFilters();
+            updateBadges();
+            if (!document.getElementById('view-provider').classList.contains('hidden')) renderProviderDashboard();
+            if (!document.getElementById('view-admin').classList.contains('hidden')) renderAdminDashboard();
+        }
+
+        function saveState() {
+            syncStateToCloud();
             updateBadges();
             updateUserPill();
         }
@@ -305,17 +383,20 @@
         function logoutUser() {
             appState.currentUser = null;
             adminUnlocked = false;
-            saveState();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            updateBadges();
+            updateUserPill();
             refreshProviderBusinessSelect();
             switchView('customer');
             openOnboardingModal('customer');
         }
 
-        function resetDemoData() {
-            if (!confirm('לאפס את כל הנתונים המקומיים?')) return;
+        async function resetDemoData() {
+            if (!confirm('לאפס את כל הנתונים בענן ובדפדפן?')) return;
             localStorage.removeItem(STORAGE_KEY);
             adminUnlocked = false;
             appState = structuredClone(INITIAL_DATA);
+            await syncStateToCloud();
             initUI();
             openOnboardingModal('customer');
         }
@@ -411,7 +492,12 @@
                 ? { ...existingUser, name: nameInput || existingUser.name, gender, neighborhood, street }
                 : { id: 'usr_' + Date.now(), role: 'customer', phone: rawPhone, phoneKey, name: nameInput, gender, neighborhood, street };
 
-            if (!existingUser) appState.users.push(user);
+            if (!existingUser) {
+                appState.users.push(user);
+            } else {
+                const idx = appState.users.findIndex(u => u.phoneKey === phoneKey);
+                if (idx !== -1) appState.users[idx] = user;
+            }
             appState.currentUser = user;
 
             logGAEvent(existingUser ? 'customer_logged_in' : 'customer_registered', `${user.phoneKey} (${gender})`);
@@ -465,15 +551,25 @@
                     neighborhood: newBiz.neighborhood,
                     street: newBiz.street
                 };
-            if (!existingUser) appState.users.push(user);
+            if (!existingUser) {
+                appState.users.push(user);
+            } else {
+                const idx = appState.users.findIndex(u => u.phoneKey === phoneKey);
+                if (idx !== -1) appState.users[idx] = user;
+            }
             appState.currentUser = user;
+
+            // Reset filters so the newly added business is immediately visible
+            document.getElementById('filter-category').value = 'all';
+            onCategoryFilterChange();
+            document.getElementById('filter-neighborhood').value = 'all';
 
             logGAEvent('business_registered', `${newBiz.name} (${ownerGender})`);
             saveState();
             refreshProviderBusinessSelect();
             closeOnboardingModal();
             applyFilters();
-            alert(`העסק "${newBiz.name}" נרשם בהצלחה ומופיע עכשיו ברשימה!`);
+            alert(`העסק "${newBiz.name}" נרשם בהצלחה ומופיע עכשיו לכולם!`);
         }
 
         function updateUserPill() {
@@ -620,7 +716,7 @@
             saveState();
             closeBookingModal();
             applyFilters();
-            alert(`בקשת התור ל-${formatMinToTime(startMin)} נשלחה! עברי ל"תצוגת בעל/ת עסק" כדי לאשר אותה.`);
+            alert(`בקשת התור ל-${formatMinToTime(startMin)} נשלחה! בעל/ת העסק יראה אותה מיד.`);
         }
 
         function sendDemoChat(bizId) {
@@ -799,6 +895,13 @@
                 <div class="bg-white p-5 rounded-2xl border"><div class="text-xs text-gray-500">מחזור עסקאות</div><div class="text-2xl font-extrabold text-emerald-600">${gmv} ₪</div></div>
                 <div class="bg-white p-5 rounded-2xl border"><div class="text-xs text-gray-500">עמלת 5%</div><div class="text-2xl font-extrabold text-amber-600">${(gmv * 0.05).toFixed(2)} ₪</div></div>
             `;
+            document.getElementById('admin-users-list').innerHTML = appState.users.length
+                ? appState.users.map(u => `
+                    <div class="py-2 flex flex-wrap justify-between gap-2">
+                        <span><strong>${genderIcon(u.gender)} ${escapeHtml(u.name)}</strong> • ${escapeHtml(u.role === 'provider' ? 'בעל/ת עסק' : 'לקוח/ה')} (${genderLabel(u.gender)})</span>
+                        <span class="text-gray-500">${escapeHtml(u.phone)} • ${escapeHtml(u.neighborhood || '')}</span>
+                    </div>`).join('')
+                : '<p class="text-gray-500 py-2">עדיין לא נרשמו משתמשים.</p>';
             document.getElementById('ga-events-feed').innerHTML = appState.analyticsEvents.map(ev => `
                 <div class="py-2 text-xs flex justify-between">
                     <span><strong>${escapeHtml(ev.event)}</strong> – ${escapeHtml(ev.detail)}</span>
@@ -824,7 +927,8 @@
             updateBadges();
         }
 
-        window.onload = function () {
+        window.onload = async function () {
+            await loadStateFromCloud();
             initUI();
             if (!appState.currentUser?.phoneKey) {
                 openOnboardingModal('customer');
