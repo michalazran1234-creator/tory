@@ -238,7 +238,7 @@
 
         // Supabase Cloud Config
         const SUPABASE_URL = 'https://vemthhyebislgvruuidm.supabase.co';
-        const SUPABASE_ANON_KEY = 'sb_publishable_GkQW-y7gNIHtUdEVyy55QA_3oaBSVQh';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZlbXRoaHllYmlzbGd2cnV1aWRtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0OTIzNzcsImV4cCI6MjExNDA2ODM3N30.I_5lzvp_RWOj_tFWw1U2BaxRTYKc5o_IQtjKcFqeCQ4';
         const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         const SHARED_DOC_ID = 'tory_maale_adumim_shared_v1';
 
@@ -334,7 +334,7 @@
             analyticsEvents: [{ time: "10:00", event: "page_view", detail: "אתחול מערכת TORY מעלה אדומים" }]
         };
 
-        const STORAGE_KEY = 'tory_maale_adumim_final_v8_realtime';
+        const STORAGE_KEY = 'tory_maale_adumim_final_v9_realtime_anon';
         let appState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(INITIAL_DATA);
         appState.users = Array.isArray(appState.users) ? appState.users : [];
         let activeBookingBizId = null;
@@ -364,6 +364,22 @@
                 || !document.getElementById('booking-modal')?.classList.contains('hidden');
         }
 
+        function mergeById(remoteList = [], localList = [], keyFn) {
+            const map = new Map();
+            for (const item of (Array.isArray(remoteList) ? remoteList : [])) {
+                const k = keyFn ? keyFn(item) : item?.id;
+                if (k) map.set(k, item);
+            }
+            for (const item of (Array.isArray(localList) ? localList : [])) {
+                const k = keyFn ? keyFn(item) : item?.id;
+                if (k) {
+                    const prev = map.get(k);
+                    map.set(k, prev ? { ...prev, ...item } : item);
+                }
+            }
+            return [...map.values()];
+        }
+
         function applyCloudPayload(payload) {
             if (!payload) return;
             const prevCurrentUser = appState.currentUser;
@@ -391,14 +407,33 @@
             localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
             try {
                 setSyncStatus('• שומר בענן...');
-                const payloadToSave = { ...appState, currentUser: null };
+                const { data: latestRow, error: readErr } = await sb
+                    .from('tory_state')
+                    .select('payload')
+                    .eq('id', SHARED_DOC_ID)
+                    .maybeSingle();
+                if (readErr) console.error('Supabase pre-sync read error:', readErr);
+
+                const remote = latestRow?.payload || {};
+                const mergedPayload = {
+                    ...structuredClone(INITIAL_DATA),
+                    ...remote,
+                    users: mergeById(remote.users, appState.users, u => normalizePhone(u.phoneKey || u.phone) || u.id),
+                    businesses: mergeById(remote.businesses, appState.businesses, b => b.id),
+                    appointments: mergeById(remote.appointments, appState.appointments, a => a.id),
+                    messages: mergeById(remote.messages, appState.messages, m => m.id),
+                    analyticsEvents: mergeById(remote.analyticsEvents, appState.analyticsEvents, e => `${e.time}|${e.event}|${e.detail}`).slice(0, 40),
+                    currentUser: null
+                };
+
                 const { error } = await sb
                     .from('tory_state')
-                    .upsert({ id: SHARED_DOC_ID, payload: payloadToSave, updated_at: new Date().toISOString() });
+                    .upsert({ id: SHARED_DOC_ID, payload: mergedPayload, updated_at: new Date().toISOString() });
                 if (error) {
                     console.error('Supabase save error:', error);
                     setSyncStatus('• שגיאת סנכרון');
                 } else {
+                    applyCloudPayload(mergedPayload);
                     setSyncStatus('• מסונכרן לענן ✓');
                 }
             } catch (err) {
@@ -485,7 +520,10 @@
             localStorage.removeItem(STORAGE_KEY);
             adminUnlockedPhone = null;
             appState = structuredClone(INITIAL_DATA);
-            await syncStateToCloud();
+            const { error } = await sb
+                .from('tory_state')
+                .upsert({ id: SHARED_DOC_ID, payload: { ...appState, currentUser: null }, updated_at: new Date().toISOString() });
+            if (error) console.error('Supabase reset error:', error);
             initUI();
             openOnboardingModal('customer');
         }
