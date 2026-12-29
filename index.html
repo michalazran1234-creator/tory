@@ -88,7 +88,7 @@
             <div class="flex items-center justify-between mb-4">
                 <div>
                     <h2 class="text-xl font-extrabold text-gray-900">כניסה / הרשמה ל-TORY</h2>
-                    <p class="text-xs text-gray-500">משתמש קיים? כניסה מהירה לפי טלפון בלבד. חדש/ה? בחרי הרשמה.</p>
+                    <p class="text-xs text-gray-500">משתמש קיים? כניסה מהירה לפי טלפון בלבד. מספר שכבר רשום חסום להרשמה כפולה.</p>
                 </div>
                 <button onclick="closeOnboardingModal()" class="p-2 rounded-xl hover:bg-gray-100 font-bold">✕</button>
             </div>
@@ -152,10 +152,15 @@
                 <button onclick="closeBookingModal()" class="p-2 rounded-xl hover:bg-gray-100 font-bold">✕</button>
             </div>
             <div class="space-y-3">
+                <div id="modal-biz-gallery" class="flex gap-2 overflow-x-auto pb-1"></div>
                 <label class="block text-xs font-bold text-gray-700">בחרי טיפול:</label>
                 <select id="modal-service-select" onchange="renderModalSlots()" class="w-full rounded-xl border bg-gray-50 px-3 py-2 text-sm font-medium"></select>
                 <label class="block text-xs font-bold text-gray-700">חלונות זמן מדורגים לפי אלגוריתם צמצום חורים (100/70/20):</label>
                 <div id="modal-slots-grid" class="grid grid-cols-2 gap-2"></div>
+                <div class="pt-2 border-t">
+                    <h4 class="text-xs font-extrabold text-gray-800 mb-2">⭐ ביקורות ודירוגים של לקוחות</h4>
+                    <div id="modal-biz-reviews" class="space-y-2 text-xs"></div>
+                </div>
                 <p class="text-[11px] text-amber-700 bg-amber-50 p-2.5 rounded-xl border border-amber-200">
                     🔒 מטעמי פרטיות, מספר הבית המדויק ייחשף רק לאחר שבעל/ת העסק יאשר את התור.
                 </p>
@@ -171,6 +176,32 @@
                 <button onclick="closeMyBookingsModal()" class="p-2 rounded-xl hover:bg-gray-100 font-bold">✕</button>
             </div>
             <div id="my-bookings-list" class="space-y-3"></div>
+        </div>
+    </div>
+
+    <!-- Review Modal -->
+    <div id="review-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-rose-100">
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <h3 id="review-biz-title" class="text-lg font-extrabold text-gray-900">דירוג עסק</h3>
+                    <p id="review-apt-meta" class="text-xs text-gray-500"></p>
+                </div>
+                <button onclick="closeReviewModal()" class="p-2 rounded-xl hover:bg-gray-100 font-bold">✕</button>
+            </div>
+            <form onsubmit="submitReview(event)" class="space-y-3">
+                <input type="hidden" id="review-apt-id">
+                <label class="block text-xs font-bold text-gray-700">דירוג בכוכבים:</label>
+                <div id="review-stars-picker" class="flex gap-1.5 text-2xl">
+                    <button type="button" onclick="setReviewRating(1)" data-star="1" class="star-btn opacity-40">★</button>
+                    <button type="button" onclick="setReviewRating(2)" data-star="2" class="star-btn opacity-40">★</button>
+                    <button type="button" onclick="setReviewRating(3)" data-star="3" class="star-btn opacity-40">★</button>
+                    <button type="button" onclick="setReviewRating(4)" data-star="4" class="star-btn opacity-40">★</button>
+                    <button type="button" onclick="setReviewRating(5)" data-star="5" class="star-btn text-amber-400">★</button>
+                </div>
+                <textarea id="review-comment" rows="3" required placeholder="איך היה הטיפול? כתבי תגובה קצרה..." class="w-full rounded-xl border bg-gray-50 px-3 py-2 text-sm"></textarea>
+                <button type="submit" class="w-full py-2.5 rounded-2xl bg-brand-rose hover:bg-brand-roseDark text-white font-extrabold text-sm">שליחת דירוג ותגובה</button>
+            </form>
         </div>
     </div>
 
@@ -208,6 +239,19 @@
                 </div>
             </div>
             <div id="provider-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+            <div class="bg-white rounded-3xl p-6 border border-gray-200 space-y-3">
+                <h3 class="text-lg font-extrabold">🖼️ תמונות העסק</h3>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input type="url" id="biz-photo-url" placeholder="הדבקי קישור לתמונה (https://...)" class="flex-1 rounded-xl border bg-gray-50 px-3 py-2 text-sm">
+                    <button type="button" onclick="addBusinessPhotoFromUrl()" class="px-4 py-2 rounded-xl bg-brand-rose hover:bg-brand-roseDark text-white text-xs font-bold whitespace-nowrap">➕ הוסף קישור</button>
+                    <label class="px-4 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold cursor-pointer whitespace-nowrap text-center">
+                        📁 העלאה מהמחשב
+                        <input type="file" accept="image/*" onchange="handleBusinessPhotoUpload(event)" class="hidden">
+                    </label>
+                </div>
+                <div id="provider-photos-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+            </div>
 
             <div class="bg-white rounded-3xl p-6 border border-amber-200">
                 <h3 class="text-lg font-extrabold mb-3 text-amber-800">⏳ תורים ממתינים לאישור שלך</h3>
@@ -265,6 +309,7 @@
     <script>
         const ADMIN_PHONES = ['0586877411', '0584571914'];
         let adminUnlockedPhone = null;
+        let selectedReviewRating = 5;
 
         // Supabase Cloud Config
         const SUPABASE_URL = 'https://vemthhyebislgvruuidm.supabase.co';
@@ -311,13 +356,15 @@
             return appState.businesses.some(b => normalizePhone(b.ownerPhoneKey) === phoneKey);
         }
 
+        function isPhoneAlreadyRegistered(phoneKey) {
+            return hasCustomerProfile(phoneKey) || hasBusinessAccess(phoneKey);
+        }
+
         function getUserRoles(user, phoneKey = normalizePhone(user?.phoneKey || user?.phone)) {
             const roles = new Set();
             if (phoneKey && hasCustomerProfile(phoneKey)) roles.add('customer');
             if (phoneKey && hasBusinessAccess(phoneKey)) roles.add('provider');
-            if (!roles.size && Array.isArray(user?.roles)) {
-                user.roles.forEach(r => roles.add(r));
-            }
+            if (!roles.size && Array.isArray(user?.roles)) user.roles.forEach(r => roles.add(r));
             return [...roles];
         }
 
@@ -330,13 +377,8 @@
             return 'לקוח/ה';
         }
 
-        function genderIcon(gender) {
-            return gender === 'male' ? '👨' : '👩';
-        }
-
-        function genderLabel(gender) {
-            return gender === 'male' ? 'גבר' : 'אישה';
-        }
+        function genderIcon(gender) { return gender === 'male' ? '👨' : '👩'; }
+        function genderLabel(gender) { return gender === 'male' ? 'גבר' : 'אישה'; }
 
         const OFFICIAL_SERVICE_CATALOG = {
             "ציפורניים": ["לק ג'ל ידיים", "מניקור", "מילוי בג'ל", "בניה בידיים בג'ל", "הסרת לק ג'ל", "פדיקור רפואי", "לק ג'ל רגליים"],
@@ -376,12 +418,14 @@
             businesses: [],
             appointments: [],
             messages: [],
+            reviews: [],
             analyticsEvents: [{ time: "10:00", event: "page_view", detail: "אתחול מערכת TORY מעלה אדומים" }]
         };
 
         const STORAGE_KEY = 'tory_maale_adumim_final_v9_realtime_anon';
         let appState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(INITIAL_DATA);
         appState.users = Array.isArray(appState.users) ? appState.users : [];
+        appState.reviews = Array.isArray(appState.reviews) ? appState.reviews : [];
         let activeBookingBizId = null;
 
         function normalizeStoredUsers() {
@@ -389,6 +433,10 @@
                 const phoneKey = normalizePhone(u.phoneKey || u.phone);
                 return { ...u, phoneKey, roles: getUserRoles(u, phoneKey) };
             });
+            appState.businesses = (appState.businesses || []).map(b => ({
+                ...b,
+                photos: Array.isArray(b.photos) ? b.photos : []
+            }));
             if (appState.currentUser) {
                 const phoneKey = normalizePhone(appState.currentUser.phoneKey || appState.currentUser.phone);
                 const matched = appState.users.find(u => u.phoneKey === phoneKey);
@@ -402,7 +450,8 @@
             const active = document.activeElement;
             if (active && (active.tagName === 'INPUT' || active.tagName === 'SELECT' || active.tagName === 'TEXTAREA')) return true;
             return !document.getElementById('onboarding-modal')?.classList.contains('hidden')
-                || !document.getElementById('booking-modal')?.classList.contains('hidden');
+                || !document.getElementById('booking-modal')?.classList.contains('hidden')
+                || !document.getElementById('review-modal')?.classList.contains('hidden');
         }
 
         function mergeById(remoteList = [], localList = [], keyFn) {
@@ -429,6 +478,7 @@
             appState.businesses = Array.isArray(appState.businesses) ? appState.businesses : [];
             appState.appointments = Array.isArray(appState.appointments) ? appState.appointments : [];
             appState.messages = Array.isArray(appState.messages) ? appState.messages : [];
+            appState.reviews = Array.isArray(appState.reviews) ? appState.reviews : [];
             appState.analyticsEvents = Array.isArray(appState.analyticsEvents) ? appState.analyticsEvents : [];
             appState.currentUser = prevCurrentUser;
             normalizeStoredUsers();
@@ -463,6 +513,7 @@
                     businesses: mergeById(remote.businesses, appState.businesses, b => b.id),
                     appointments: mergeById(remote.appointments, appState.appointments, a => a.id),
                     messages: mergeById(remote.messages, appState.messages, m => m.id),
+                    reviews: mergeById(remote.reviews, appState.reviews, r => r.id),
                     analyticsEvents: mergeById(remote.analyticsEvents, appState.analyticsEvents, e => `${e.time}|${e.event}|${e.detail}`).slice(0, 40),
                     currentUser: null
                 };
@@ -591,6 +642,17 @@
             }
             if (minGap <= 60) return { score: 70, label: 'טוב • פער קטן', badgeClass: 'bg-amber-50 text-amber-700 border-amber-200' };
             return { score: 20, label: 'יוצר חור ביומן', badgeClass: 'bg-gray-100 text-gray-600' };
+        }
+
+        function getBusinessReviews(bizId) {
+            return (appState.reviews || []).filter(r => r.businessId === bizId);
+        }
+
+        function getBusinessRatingDisplay(biz) {
+            const revs = getBusinessReviews(biz.id);
+            if (!revs.length) return `${Number(biz.rating || 5).toFixed(1)} (0)`;
+            const avg = revs.reduce((s, r) => s + Number(r.rating || 5), 0) / revs.length;
+            return `${avg.toFixed(1)} (${revs.length})`;
         }
 
         function getAllowedViews() {
@@ -749,7 +811,14 @@
             const rawPhone = document.getElementById('reg-cust-phone').value.trim();
             const phoneKey = normalizePhone(rawPhone);
             if (phoneKey.length < 9) return alert('יש להזין מספר טלפון תקין.');
-            const existing = appState.users.find(u => normalizePhone(u.phoneKey || u.phone) === phoneKey);
+
+            if (isPhoneAlreadyRegistered(phoneKey)) {
+                alert('מספר הטלפון הזה כבר רשום במערכת ולכן לא ניתן להירשם איתו שוב. עברי ללשונית "כניסה" כדי להתחבר.');
+                document.getElementById('login-phone').value = rawPhone;
+                switchRegTab('login');
+                return;
+            }
+
             const user = upsertCustomerRecord({
                 phone: rawPhone,
                 phoneKey,
@@ -758,7 +827,7 @@
                 neighborhood: document.getElementById('reg-cust-neighborhood').value,
                 street: document.getElementById('reg-cust-street').value.trim()
             });
-            logGAEvent(existing ? 'customer_logged_in' : 'customer_registered', `${user.phoneKey} (${user.gender})`);
+            logGAEvent('customer_registered', `${user.phoneKey} (${user.gender})`);
             saveState();
             updateUserPill();
             updateNavAccessStates();
@@ -773,6 +842,14 @@
             const rawPhone = document.getElementById('reg-biz-phone').value.trim();
             const phoneKey = normalizePhone(rawPhone);
             if (phoneKey.length < 9) return alert('יש להזין מספר טלפון תקין.');
+
+            if (isPhoneAlreadyRegistered(phoneKey)) {
+                alert('מספר הטלפון הזה כבר רשום במערכת ולכן לא ניתן להירשם איתו שוב. עברי ללשונית "כניסה" כדי להתחבר.');
+                document.getElementById('login-phone').value = rawPhone;
+                switchRegTab('login');
+                return;
+            }
+
             const bizName = document.getElementById('reg-biz-name').value.trim();
             const ownerGender = document.getElementById('reg-biz-gender').value;
             const neighborhood = document.getElementById('reg-biz-neighborhood').value;
@@ -788,6 +865,7 @@
                 street,
                 houseNumber: document.getElementById('reg-biz-house').value.trim(),
                 rating: 5.0,
+                photos: [],
                 openSlots: { [TODAY_DATE]: [540, 660, 780, 900, 1020] },
                 services: [{
                     id: 'srv_' + Date.now(),
@@ -798,17 +876,16 @@
             };
             appState.businesses.push(newBiz);
 
-            const existingCust = appState.users.find(u => normalizePhone(u.phoneKey || u.phone) === phoneKey);
             appState.currentUser = {
-                id: existingCust?.id || ('biz_usr_' + phoneKey),
+                id: 'biz_usr_' + phoneKey,
                 role: 'provider',
-                roles: existingCust ? ['customer', 'provider'] : ['provider'],
+                roles: ['provider'],
                 phone: rawPhone,
                 phoneKey,
-                name: existingCust?.name || bizName,
-                gender: existingCust?.gender || ownerGender,
-                neighborhood: existingCust?.neighborhood || neighborhood,
-                street: existingCust?.street || street
+                name: bizName,
+                gender: ownerGender,
+                neighborhood,
+                street
             };
 
             logGAEvent('business_registered', `${newBiz.name} (${ownerGender})`);
@@ -888,8 +965,12 @@
             document.getElementById('businessListContainer').innerHTML = matches.length
                 ? matches.map(b => {
                     const slots = (b.openSlots?.[date] || []);
+                    const photos = Array.isArray(b.photos) ? b.photos : [];
+                    const revs = getBusinessReviews(b.id);
+                    const latestReview = revs[0];
                     return `
                         <div class="bg-white rounded-3xl p-6 border border-gray-200 shadow-sm space-y-3 hover:border-rose-200 transition">
+                            ${photos.length ? `<img src="${escapeHtml(photos[0])}" alt="${escapeHtml(b.name)}" class="w-full h-44 object-cover rounded-2xl border border-gray-100">` : ''}
                             <div class="flex items-start justify-between">
                                 <div>
                                     <div class="flex items-center gap-1.5">
@@ -899,7 +980,7 @@
                                     <h4 class="text-lg font-extrabold mt-1">${escapeHtml(b.name)}</h4>
                                     <p class="text-xs text-gray-500">📍 ${escapeHtml(b.neighborhood)}, רח' ${escapeHtml(b.street)} <span class="text-amber-700 font-medium">(מס' בית נחשף לאחר אישור)</span></p>
                                 </div>
-                                <span class="text-sm font-extrabold">⭐ ${b.rating}</span>
+                                <span class="text-sm font-extrabold">⭐ ${escapeHtml(getBusinessRatingDisplay(b))}</span>
                             </div>
                             <div class="flex flex-wrap gap-1.5">
                                 ${b.services.map(s => `<span class="text-[11px] bg-gray-100 px-2.5 py-1 rounded-lg font-medium">${escapeHtml(s.name)} • ${s.price}₪</span>`).join('')}
@@ -907,6 +988,7 @@
                             <div class="text-xs font-bold ${slots.length ? 'text-emerald-700' : 'text-gray-400'}">
                                 ${slots.length ? `פנוי ב-${escapeHtml(date)}: ${slots.slice(0, 4).map(formatMinToTime).join(', ')}` : 'אין שעות פנויות בתאריך זה'}
                             </div>
+                            ${latestReview ? `<div class="text-xs bg-amber-50/70 border border-amber-100 rounded-xl p-2.5 text-gray-700">💬 <strong>${escapeHtml(latestReview.customerName)}</strong> (${'★'.repeat(latestReview.rating)}): "${escapeHtml(latestReview.comment)}"</div>` : ''}
                             <div class="flex gap-2 pt-2">
                                 <button onclick="openBookingModal('${b.id}')" class="px-4 py-2 rounded-xl bg-brand-rose hover:bg-brand-roseDark text-white text-xs font-bold">בחירת שעה חכמה</button>
                                 <button onclick="sendDemoChat('${b.id}')" class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold">💬 הודעה לעסק</button>
@@ -925,9 +1007,21 @@
             const biz = appState.businesses.find(b => b.id === bizId);
             if (!biz) return;
             document.getElementById('modal-biz-name').textContent = biz.name;
-            document.getElementById('modal-biz-meta').textContent = `${biz.category} • ${genderLabel(biz.ownerGender)} • ${biz.neighborhood}, רח' ${biz.street}`;
+            document.getElementById('modal-biz-meta').textContent = `${biz.category} • ⭐ ${getBusinessRatingDisplay(biz)} • ${biz.neighborhood}, רח' ${biz.street}`;
+
+            const photos = Array.isArray(biz.photos) ? biz.photos : [];
+            document.getElementById('modal-biz-gallery').innerHTML = photos.length
+                ? photos.map(p => `<img src="${escapeHtml(p)}" class="w-28 h-20 object-cover rounded-xl border shrink-0">`).join('')
+                : '';
+
             document.getElementById('modal-service-select').innerHTML = biz.services.map(s => `<option value="${s.id}">${escapeHtml(s.name)} (${s.duration} דק' • ${s.price} ₪)</option>`).join('');
             renderModalSlots();
+
+            const revs = getBusinessReviews(biz.id);
+            document.getElementById('modal-biz-reviews').innerHTML = revs.length
+                ? revs.map(r => `<div class="p-2.5 rounded-xl bg-gray-50 border"><div class="font-bold">${escapeHtml(r.customerName)} • <span class="text-amber-500">${'★'.repeat(r.rating)}</span></div><div class="text-gray-600 mt-0.5">${escapeHtml(r.comment)}</div></div>`).join('')
+                : '<p class="text-gray-400">עדיין אין תגובות לעסק זה.</p>';
+
             document.getElementById('booking-modal').classList.remove('hidden');
         }
         function closeBookingModal() { document.getElementById('booking-modal').classList.add('hidden'); }
@@ -1000,6 +1094,12 @@
                     const address = a.status === 'confirmed'
                         ? `📍 ${escapeHtml(biz?.neighborhood)}, רח' ${escapeHtml(biz?.street)} ${escapeHtml(biz?.houseNumber)}`
                         : `📍 ${escapeHtml(biz?.neighborhood)}, רח' ${escapeHtml(biz?.street)} (מס' בית מוסתר עד לאישור)`;
+                    const existingReview = (appState.reviews || []).find(r => r.appointmentId === a.id);
+                    const reviewAction = a.status === 'confirmed'
+                        ? (existingReview
+                            ? `<div class="text-emerald-700 font-bold pt-1">⭐ דירגת ${existingReview.rating}/5: "${escapeHtml(existingReview.comment)}"</div>`
+                            : `<button onclick="openReviewModal('${a.id}')" class="mt-2 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold">⭐ דרגי והגיבי על הטיפול</button>`)
+                        : '';
                     return `
                         <div class="p-3.5 rounded-2xl border ${a.status === 'confirmed' ? 'border-emerald-200 bg-emerald-50/40' : 'border-amber-200 bg-amber-50/40'} text-xs space-y-1">
                             <div class="flex justify-between font-extrabold">
@@ -1008,12 +1108,64 @@
                             </div>
                             <div>${escapeHtml(a.date)} בשעה ${formatMinToTime(a.startMin)} • ${escapeHtml(a.serviceName)} (${a.price}₪)</div>
                             <div class="font-medium">${address}</div>
+                            ${reviewAction}
                         </div>`;
                 }).join('')
                 : '<p class="text-xs text-gray-500">אין לך תורים פעילים כרגע.</p>';
             document.getElementById('my-bookings-modal').classList.remove('hidden');
         }
         function closeMyBookingsModal() { document.getElementById('my-bookings-modal').classList.add('hidden'); }
+
+        function openReviewModal(aptId) {
+            const apt = appState.appointments.find(a => a.id === aptId);
+            const biz = appState.businesses.find(b => b.id === apt?.businessId);
+            if (!apt || !biz) return;
+            document.getElementById('review-apt-id').value = aptId;
+            document.getElementById('review-biz-title').textContent = `דירוג: ${biz.name}`;
+            document.getElementById('review-apt-meta').textContent = `${apt.serviceName} • ${apt.date}`;
+            document.getElementById('review-comment').value = '';
+            setReviewRating(5);
+            document.getElementById('review-modal').classList.remove('hidden');
+        }
+        function closeReviewModal() { document.getElementById('review-modal').classList.add('hidden'); }
+
+        function setReviewRating(val) {
+            selectedReviewRating = val;
+            document.querySelectorAll('#review-stars-picker .star-btn').forEach(btn => {
+                const n = Number(btn.dataset.star);
+                btn.className = n <= val ? 'star-btn text-amber-400 text-2xl' : 'star-btn text-gray-300 text-2xl';
+            });
+        }
+
+        function submitReview(e) {
+            e.preventDefault();
+            const aptId = document.getElementById('review-apt-id').value;
+            const comment = document.getElementById('review-comment').value.trim();
+            const apt = appState.appointments.find(a => a.id === aptId);
+            if (!apt || !comment) return;
+            const biz = appState.businesses.find(b => b.id === apt.businessId);
+            if (!biz) return;
+
+            appState.reviews.unshift({
+                id: 'rev_' + Date.now(),
+                appointmentId: apt.id,
+                businessId: biz.id,
+                customerPhoneKey: normalizePhone(appState.currentUser?.phoneKey),
+                customerName: appState.currentUser?.name || apt.customerName || 'לקוח/ה',
+                rating: selectedReviewRating,
+                comment,
+                createdAt: new Date().toISOString()
+            });
+
+            const revs = getBusinessReviews(biz.id);
+            biz.rating = Number((revs.reduce((s, r) => s + Number(r.rating || 5), 0) / revs.length).toFixed(1));
+
+            logGAEvent('review_submitted', `${biz.name} - ${selectedReviewRating} stars`);
+            saveState();
+            closeReviewModal();
+            openMyBookingsModal();
+            applyFilters();
+        }
 
         function getMyBusinesses() {
             const activePhoneKey = normalizePhone(appState.currentUser?.phoneKey);
@@ -1029,18 +1181,83 @@
                 : '<option value="">אין עסקים רשומים לטלפון שלך</option>';
         }
 
+        function addBusinessPhotoFromUrl() {
+            const bizId = document.getElementById('provider-business-select').value;
+            const url = document.getElementById('biz-photo-url').value.trim();
+            const biz = getMyBusinesses().find(b => b.id === bizId);
+            if (!biz || !url) return;
+            biz.photos = Array.isArray(biz.photos) ? biz.photos : [];
+            biz.photos.push(url);
+            document.getElementById('biz-photo-url').value = '';
+            logGAEvent('business_photo_added', biz.name);
+            saveState();
+            renderProviderDashboard();
+            applyFilters();
+        }
+
+        function handleBusinessPhotoUpload(e) {
+            const file = e.target.files?.[0];
+            const bizId = document.getElementById('provider-business-select').value;
+            const biz = getMyBusinesses().find(b => b.id === bizId);
+            if (!file || !biz) return;
+
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+                const img = new Image();
+                img.onload = function () {
+                    const canvas = document.createElement('canvas');
+                    const maxW = 800;
+                    const scale = Math.min(1, maxW / img.width);
+                    canvas.width = img.width * scale;
+                    canvas.height = img.height * scale;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+                    biz.photos = Array.isArray(biz.photos) ? biz.photos : [];
+                    biz.photos.push(dataUrl);
+                    logGAEvent('business_photo_uploaded', biz.name);
+                    saveState();
+                    renderProviderDashboard();
+                    applyFilters();
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+            e.target.value = '';
+        }
+
+        function removeBusinessPhoto(idx) {
+            const bizId = document.getElementById('provider-business-select').value;
+            const biz = getMyBusinesses().find(b => b.id === bizId);
+            if (!biz || !Array.isArray(biz.photos)) return;
+            biz.photos.splice(idx, 1);
+            saveState();
+            renderProviderDashboard();
+            applyFilters();
+        }
+
         function renderProviderDashboard() {
             const bizId = document.getElementById('provider-business-select').value;
             const selectedDate = document.getElementById('provider-date-select').value || TODAY_DATE;
             const biz = getMyBusinesses().find(b => b.id === bizId);
             if (!biz) {
                 document.getElementById('provider-kpis').innerHTML = '';
+                document.getElementById('provider-photos-grid').innerHTML = '';
                 document.getElementById('provider-pending-list').innerHTML = '<p class="text-xs text-gray-500">אין עסק רשום למספר הטלפון המחובר כרגע.</p>';
                 document.getElementById('provider-timeline').innerHTML = '';
                 document.getElementById('provider-chat-panel').innerHTML = '';
                 document.getElementById('provider-chat-badge').textContent = '0 הודעות';
                 return;
             }
+
+            const photos = Array.isArray(biz.photos) ? biz.photos : [];
+            document.getElementById('provider-photos-grid').innerHTML = photos.length
+                ? photos.map((src, idx) => `
+                    <div class="relative group rounded-2xl overflow-hidden border">
+                        <img src="${escapeHtml(src)}" class="w-full h-28 object-cover">
+                        <button type="button" onclick="removeBusinessPhoto(${idx})" class="absolute top-1.5 left-1.5 bg-black/70 text-white text-[11px] px-2 py-0.5 rounded-lg">✕</button>
+                    </div>`).join('')
+                : '<p class="text-xs text-gray-400 col-span-full">עדיין לא הועלו תמונות לעסק.</p>';
 
             const dayApts = appState.appointments.filter(a => a.businessId === bizId && a.date === selectedDate);
             const confirmed = dayApts.filter(a => a.status === 'confirmed');
