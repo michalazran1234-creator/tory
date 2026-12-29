@@ -88,7 +88,7 @@
             <div class="flex items-center justify-between mb-4">
                 <div>
                     <h2 class="text-xl font-extrabold text-gray-900">כניסה / הרשמה ל-TORY</h2>
-                    <p class="text-xs text-gray-500">משתמש קיים? כניסה מהירה לפי טלפון בלבד. מספר שכבר רשום חסום להרשמה כפולה.</p>
+                    <p class="text-xs text-gray-500">משתמש קיים? כניסה לפי טלפון. לקוח/ה יכול/ה להירשם גם כעסק באותו טלפון והתפקידים יסתנכרנו.</p>
                 </div>
                 <button onclick="closeOnboardingModal()" class="p-2 rounded-xl hover:bg-gray-100 font-bold">✕</button>
             </div>
@@ -354,10 +354,6 @@
         function hasBusinessAccess(phoneKey = normalizePhone(appState.currentUser?.phoneKey)) {
             if (!phoneKey) return false;
             return appState.businesses.some(b => normalizePhone(b.ownerPhoneKey) === phoneKey);
-        }
-
-        function isPhoneAlreadyRegistered(phoneKey) {
-            return hasCustomerProfile(phoneKey) || hasBusinessAccess(phoneKey);
         }
 
         function getUserRoles(user, phoneKey = normalizePhone(user?.phoneKey || user?.phone)) {
@@ -812,8 +808,8 @@
             const phoneKey = normalizePhone(rawPhone);
             if (phoneKey.length < 9) return alert('יש להזין מספר טלפון תקין.');
 
-            if (isPhoneAlreadyRegistered(phoneKey)) {
-                alert('מספר הטלפון הזה כבר רשום במערכת ולכן לא ניתן להירשם איתו שוב. עברי ללשונית "כניסה" כדי להתחבר.');
+            if (hasCustomerProfile(phoneKey)) {
+                alert('מספר הטלפון הזה כבר רשום כלקוח/ה במערכת ולכן לא ניתן להירשם כלקוח/ה שוב. עברי ללשונית "כניסה" כדי להתחבר.');
                 document.getElementById('login-phone').value = rawPhone;
                 switchRegTab('login');
                 return;
@@ -843,13 +839,6 @@
             const phoneKey = normalizePhone(rawPhone);
             if (phoneKey.length < 9) return alert('יש להזין מספר טלפון תקין.');
 
-            if (isPhoneAlreadyRegistered(phoneKey)) {
-                alert('מספר הטלפון הזה כבר רשום במערכת ולכן לא ניתן להירשם איתו שוב. עברי ללשונית "כניסה" כדי להתחבר.');
-                document.getElementById('login-phone').value = rawPhone;
-                switchRegTab('login');
-                return;
-            }
-
             const bizName = document.getElementById('reg-biz-name').value.trim();
             const ownerGender = document.getElementById('reg-biz-gender').value;
             const neighborhood = document.getElementById('reg-biz-neighborhood').value;
@@ -876,26 +865,36 @@
             };
             appState.businesses.push(newBiz);
 
-            appState.currentUser = {
-                id: 'biz_usr_' + phoneKey,
+            // סנכרון אוטומטי מול פרופיל הלקוח הקיים (אם קיים) כדי ששני התפקידים יעבדו יחד
+            const existingCustIdx = appState.users.findIndex(u => normalizePhone(u.phoneKey || u.phone) === phoneKey);
+            const existingCust = existingCustIdx !== -1 ? appState.users[existingCustIdx] : null;
+            const mergedRoles = [...new Set([...(existingCust?.roles || []), 'provider', ...(existingCust ? ['customer'] : [])])];
+
+            const syncedUser = {
+                id: existingCust?.id || ('biz_usr_' + phoneKey),
                 role: 'provider',
-                roles: ['provider'],
-                phone: rawPhone,
+                roles: mergedRoles,
+                phone: existingCust?.phone || rawPhone,
                 phoneKey,
-                name: bizName,
-                gender: ownerGender,
-                neighborhood,
-                street
+                name: existingCust?.name || bizName,
+                gender: existingCust?.gender || ownerGender,
+                neighborhood: existingCust?.neighborhood || neighborhood,
+                street: existingCust?.street || street
             };
 
-            logGAEvent('business_registered', `${newBiz.name} (${ownerGender})`);
+            if (existingCustIdx !== -1) {
+                appState.users[existingCustIdx] = syncedUser;
+            }
+            appState.currentUser = syncedUser;
+
+            logGAEvent('business_registered', `${newBiz.name} (${ownerGender}) [${mergedRoles.join(',')}]`);
             saveState();
             updateUserPill();
             updateNavAccessStates();
             refreshProviderBusinessSelect();
             closeOnboardingModal();
             switchView('provider', true);
-            alert(`העסק "${newBiz.name}" נרשם בהצלחה! בפעם הבאה אפשר להיכנס מיד רק עם מספר הטלפון.`);
+            alert(`העסק "${newBiz.name}" נרשם וסונכרן בהצלחה!${existingCust ? ' התפקידים לקוח + עסק פעילים יחד.' : ''}`);
         }
 
         function updateUserPill() {
