@@ -160,11 +160,19 @@
                     <div id="modal-biz-gallery" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
                 </div>
 
-                <!-- טיפולים והזמנת תור -->
-                <div class="space-y-2.5 bg-gray-50/70 p-4 rounded-2xl border border-gray-100">
-                    <label class="block text-xs font-extrabold text-gray-800">בחרי טיפול:</label>
-                    <select id="modal-service-select" onchange="renderModalSlots()" class="w-full rounded-xl border bg-white px-3 py-2.5 text-sm font-medium"></select>
-                    <label class="block text-xs font-extrabold text-gray-800 pt-1">חלונות זמן מדורגים לפי אלגוריתם צמצום חורים (100/70/20):</label>
+                <!-- טיפולים, תאריך והזמנת תור -->
+                <div class="space-y-3 bg-gray-50/70 p-4 rounded-2xl border border-gray-100">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-extrabold text-gray-800 mb-1">בחרי טיפול:</label>
+                            <select id="modal-service-select" onchange="renderModalSlots()" class="w-full rounded-xl border bg-white px-3 py-2.5 text-sm font-medium"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-extrabold text-gray-800 mb-1">📅 תאריך התור:</label>
+                            <input type="date" id="modal-date-select" onchange="onModalDateChange()" class="w-full rounded-xl border bg-white px-3 py-2 text-sm font-bold">
+                        </div>
+                    </div>
+                    <label class="block text-xs font-extrabold text-gray-800 pt-1">חלונות זמן לתאריך הנבחר (מדורגים לפי צמצום חורים 100/70/20):</label>
                     <div id="modal-slots-grid" class="grid grid-cols-2 gap-2"></div>
                 </div>
 
@@ -180,6 +188,24 @@
                     <h4 class="text-xs font-extrabold text-gray-800">⭐ ביקורות ותגובות של לקוחות</h4>
                     <div id="modal-biz-reviews" class="space-y-2 text-xs"></div>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Booking Confirmation Modal -->
+    <div id="confirm-booking-modal" class="hidden fixed inset-0 z-[55] bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-rose-100 space-y-4">
+            <div>
+                <h3 class="text-lg font-extrabold text-gray-900">אישור קביעת תור</h3>
+                <p class="text-xs text-gray-500">בטוחה שתרצי לקבוע את התור בפרטים הבאים?</p>
+            </div>
+            <div id="confirm-booking-summary" class="p-4 rounded-2xl bg-rose-50/60 border border-rose-100 text-sm space-y-1.5"></div>
+            <p class="text-[11px] text-amber-700 bg-amber-50 p-2.5 rounded-xl border border-amber-200">
+                🔒 הבקשה תישלח לאישור בעל/ת העסק, ומספר הבית ייחשף לאחר אישור.
+            </p>
+            <div class="flex gap-2">
+                <button type="button" onclick="confirmPendingBooking()" class="flex-1 py-2.5 rounded-2xl bg-brand-rose hover:bg-brand-roseDark text-white font-extrabold text-sm">✅ כן, לקבוע תור</button>
+                <button type="button" onclick="closeConfirmBookingModal()" class="px-4 py-2.5 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-sm">חזרה</button>
             </div>
         </div>
     </div>
@@ -331,6 +357,7 @@
         const ADMIN_PHONES = ['0586877411', '0584571914'];
         let adminUnlockedPhone = null;
         let selectedReviewRating = 5;
+        let pendingBookingDraft = null;
 
         // Supabase Cloud Config
         const SUPABASE_URL = 'https://vemthhyebislgvruuidm.supabase.co';
@@ -429,6 +456,18 @@
         }
         const TODAY_DATE = getOffsetDateStr(0);
 
+        function getCurrentMinutesOfDay() {
+            const now = new Date();
+            return now.getHours() * 60 + now.getMinutes();
+        }
+
+        function isSlotExpiredForDate(date, startMin) {
+            if (!date) return false;
+            if (date < TODAY_DATE) return true;
+            if (date === TODAY_DATE) return startMin <= getCurrentMinutesOfDay();
+            return false;
+        }
+
         const INITIAL_DATA = {
             users: [],
             currentUser: null,
@@ -468,6 +507,7 @@
             if (active && (active.tagName === 'INPUT' || active.tagName === 'SELECT' || active.tagName === 'TEXTAREA')) return true;
             return !document.getElementById('onboarding-modal')?.classList.contains('hidden')
                 || !document.getElementById('booking-modal')?.classList.contains('hidden')
+                || !document.getElementById('confirm-booking-modal')?.classList.contains('hidden')
                 || !document.getElementById('review-modal')?.classList.contains('hidden');
         }
 
@@ -981,10 +1021,9 @@
             });
 
             document.getElementById('resultsCount').textContent = matches.length;
-            // תיבות עסק נקיות עם פרטים יבשים בלבד — לחיצה פותחת את כל הפרטים והתמונות בפנים
             document.getElementById('businessListContainer').innerHTML = matches.length
                 ? matches.map(b => {
-                    const slots = (b.openSlots?.[date] || []);
+                    const slots = (b.openSlots?.[date] || []).filter(t => !isSlotExpiredForDate(date, t));
                     return `
                         <div onclick="openBookingModal('${b.id}')" class="bg-white rounded-3xl p-5 border border-gray-200 shadow-sm hover:border-brand-rose hover:shadow-md transition cursor-pointer flex flex-col justify-between gap-3">
                             <div class="space-y-2">
@@ -1020,6 +1059,12 @@
             document.getElementById('image-lightbox-modal').classList.add('hidden');
         }
 
+        function onModalDateChange() {
+            const chosenDate = document.getElementById('modal-date-select').value || TODAY_DATE;
+            document.getElementById('filter-date').value = chosenDate;
+            renderModalSlots();
+        }
+
         function openBookingModal(bizId) {
             if (!appState.currentUser?.phoneKey) return openOnboardingModal('login');
             activeBookingBizId = bizId;
@@ -1043,6 +1088,7 @@
                 </button>`).join('');
 
             document.getElementById('modal-service-select').innerHTML = biz.services.map(s => `<option value="${s.id}">${escapeHtml(s.name)} (${s.duration} דק' • ${s.price} ₪)</option>`).join('');
+            document.getElementById('modal-date-select').value = document.getElementById('filter-date').value || TODAY_DATE;
             renderModalSlots();
 
             const revs = getBusinessReviews(biz.id);
@@ -1056,25 +1102,70 @@
 
         function renderModalSlots() {
             const biz = appState.businesses.find(b => b.id === activeBookingBizId);
-            const date = document.getElementById('filter-date').value || TODAY_DATE;
+            const date = document.getElementById('modal-date-select').value || TODAY_DATE;
             const srvId = document.getElementById('modal-service-select').value;
             const srv = biz.services.find(s => s.id === srvId) || biz.services[0];
-            const slots = (biz.openSlots?.[date] || []).map(t => ({ time: t, ...scoreSlot(biz.id, date, t, srv.duration) })).sort((a, b) => b.score - a.score || a.time - b.time);
+            const rawSlots = (biz.openSlots?.[date] || []);
+
+            const slots = rawSlots
+                .map(t => {
+                    const expired = isSlotExpiredForDate(date, t);
+                    const scored = scoreSlot(biz.id, date, t, srv.duration);
+                    return { time: t, expired, ...scored };
+                })
+                .sort((a, b) => Number(a.expired) - Number(b.expired) || b.score - a.score || a.time - b.time);
 
             document.getElementById('modal-slots-grid').innerHTML = slots.length
-                ? slots.map(s => `
-                    <button onclick="requestBooking('${biz.id}', '${srv.id}', '${date}', ${s.time})" class="p-3 rounded-2xl border text-right hover:border-brand-rose transition ${s.badgeClass}">
-                        <div class="font-extrabold text-sm">${formatMinToTime(s.time)}</div>
-                        <div class="text-[11px] font-bold">ציון ${s.score} • ${escapeHtml(s.label)}</div>
-                    </button>`).join('')
-                : '<p class="text-xs text-gray-500 col-span-2">אין שעות פנויות לתאריך זה.</p>';
+                ? slots.map(s => s.expired
+                    ? `
+                        <div class="p-3 rounded-2xl border border-gray-200 bg-gray-100 text-gray-400 text-right opacity-70 cursor-not-allowed">
+                            <div class="font-extrabold text-sm line-through">${formatMinToTime(s.time)}</div>
+                            <div class="text-[11px] font-bold">עברה השעה (${escapeHtml(date)})</div>
+                        </div>`
+                    : `
+                        <button type="button" onclick="requestBooking('${biz.id}', '${srv.id}', '${date}', ${s.time})" class="p-3 rounded-2xl border text-right hover:border-brand-rose transition ${s.badgeClass}">
+                            <div class="font-extrabold text-sm">${formatMinToTime(s.time)} • ${escapeHtml(date)}</div>
+                            <div class="text-[11px] font-bold">ציון ${s.score} • ${escapeHtml(s.label)}</div>
+                        </button>`).join('')
+                : `<p class="text-xs text-gray-500 col-span-2">אין שעות פנויות בתאריך ${escapeHtml(date)}.</p>`;
         }
 
         function requestBooking(bizId, srvId, date, startMin) {
             if (!appState.currentUser?.phoneKey) return openOnboardingModal('login');
+            if (isSlotExpiredForDate(date, startMin)) {
+                return alert('השעה הזו כבר עברה. נא לבחור שעה עתידית או תאריך אחר.');
+            }
             const biz = appState.businesses.find(b => b.id === bizId);
             const srv = biz.services.find(s => s.id === srvId);
             if (!biz || !srv) return;
+
+            pendingBookingDraft = { bizId, srvId, date, startMin };
+            document.getElementById('confirm-booking-summary').innerHTML = `
+                <div><strong>עסק:</strong> ${escapeHtml(biz.name)}</div>
+                <div><strong>טיפול:</strong> ${escapeHtml(srv.name)} (${srv.duration} דק' • ${srv.price} ₪)</div>
+                <div><strong>תאריך:</strong> ${escapeHtml(date)}</div>
+                <div><strong>שעה:</strong> ${formatMinToTime(startMin)}</div>
+            `;
+            document.getElementById('confirm-booking-modal').classList.remove('hidden');
+        }
+
+        function closeConfirmBookingModal() {
+            pendingBookingDraft = null;
+            document.getElementById('confirm-booking-modal').classList.add('hidden');
+        }
+
+        function confirmPendingBooking() {
+            if (!pendingBookingDraft || !appState.currentUser?.phoneKey) return;
+            const { bizId, srvId, date, startMin } = pendingBookingDraft;
+            if (isSlotExpiredForDate(date, startMin)) {
+                closeConfirmBookingModal();
+                renderModalSlots();
+                return alert('השעה הזו כבר עברה.');
+            }
+            const biz = appState.businesses.find(b => b.id === bizId);
+            const srv = biz?.services.find(s => s.id === srvId);
+            if (!biz || !srv) return;
+
             biz.openSlots[date] = (biz.openSlots[date] || []).filter(t => t !== startMin);
             appState.appointments.push({
                 id: 'apt_' + Date.now(),
@@ -1089,11 +1180,12 @@
                 customerPhoneKey: normalizePhone(appState.currentUser.phoneKey),
                 status: 'pending'
             });
-            logGAEvent('booking_requested', `${biz.name} - ${formatMinToTime(startMin)}`);
+            logGAEvent('booking_requested', `${biz.name} - ${date} ${formatMinToTime(startMin)}`);
             saveState();
+            closeConfirmBookingModal();
             closeBookingModal();
             applyFilters();
-            alert(`בקשת התור ל-${formatMinToTime(startMin)} נשלחה! בעל/ת העסק יראה אותה מיד.`);
+            alert(`בקשת התור ל-${date} בשעה ${formatMinToTime(startMin)} נשלחה! בעל/ת העסק יראה אותה מיד.`);
         }
 
         function sendDemoChat(bizId) {
