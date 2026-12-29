@@ -136,7 +136,23 @@
                     <input type="text" id="reg-biz-service" required placeholder="שם טיפול עיקרי" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm">
                     <input type="number" id="reg-biz-price" required min="20" placeholder="מחיר (₪)" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm">
                 </div>
-                <button type="submit" class="w-full py-3 rounded-2xl bg-gray-900 text-white font-extrabold text-sm">רישום עסק למערכת ←</button>
+
+                <!-- תקנון ואישור העברת עמלה חודשית -->
+                <div class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2.5 text-xs">
+                    <div class="font-extrabold text-gray-900">📜 תקנון שותפות והעברת עמלות (TORY מעלה אדומים)</div>
+                    <div class="max-h-28 overflow-y-auto p-2.5 rounded-xl bg-white border border-amber-100 text-gray-700 leading-relaxed space-y-1.5">
+                        <p>1. בעל/ת העסק מתחייב/ת לנהל זמינות תורים עדכנית ולכבד תורים שאושרו ללקוחות.</p>
+                        <p>2. <strong>העברת עמלה חודשית (5%):</strong> אחת לחודש יש להעביר למערכת TORY עמלה בשיעור של 5% מסך התורים המאושרים שבוצעו דרך הפלטפורמה, בהתאם לסיכום החודשי שמוצג בלוח הניהול.</p>
+                        <p>3. פרטים מדויקים של מספר הבית ייחשפו ללקוחה רק לאחר אישור התור.</p>
+                    </div>
+                    <label class="flex items-start gap-2 cursor-pointer font-bold text-gray-800">
+                        <input type="checkbox" id="reg-biz-terms-agree" required class="mt-0.5 rounded border-gray-300 text-brand-rose focus:ring-brand-rose">
+                        <span>קראתי ואני מסכים/ה לתקנון, כולל התחייבות להעביר מדי חודש את העמלה (5%) על התורים המאושרים.</span>
+                    </label>
+                    <input type="text" id="reg-biz-signature" required placeholder="חתימה דיגיטלית (שם מלא של החותם/ת)" class="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs font-bold">
+                </div>
+
+                <button type="submit" class="w-full py-3 rounded-2xl bg-gray-900 text-white font-extrabold text-sm">חתימה ורישום עסק למערכת ←</button>
             </form>
         </div>
     </div>
@@ -156,8 +172,14 @@
             <div class="space-y-5">
                 <!-- תמונות מסודרות בגריד -->
                 <div id="modal-gallery-section" class="hidden space-y-2">
-                    <h4 class="text-xs font-extrabold text-gray-800">🖼️ תמונות מהעסק</h4>
+                    <h4 class="text-xs font-extrabold text-gray-800 text-center">🖼️ תמונות מהעסק</h4>
                     <div id="modal-biz-gallery" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+                </div>
+
+                <!-- ביקורות ודירוגים (במרכז ולפני התאריכים) -->
+                <div class="bg-amber-50/50 border border-amber-100 rounded-2xl p-4 space-y-2.5 text-center">
+                    <h4 class="text-sm font-extrabold text-gray-900">⭐ ביקורות ותגובות של לקוחות</h4>
+                    <div id="modal-biz-reviews" class="space-y-2 text-xs text-right max-w-xl mx-auto"></div>
                 </div>
 
                 <!-- טיפולים והזמנת תור (3 ימים מהתאריך הנבחר) -->
@@ -181,12 +203,6 @@
                     <p class="text-[11px] text-amber-700 bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-200">
                         🔒 מספר הבית המדויק ייחשף רק לאחר אישור התור.
                     </p>
-                </div>
-
-                <!-- ביקורות ודירוגים -->
-                <div class="pt-3 border-t space-y-2">
-                    <h4 class="text-xs font-extrabold text-gray-800">⭐ ביקורות ותגובות של לקוחות</h4>
-                    <div id="modal-biz-reviews" class="space-y-2 text-xs"></div>
                 </div>
             </div>
         </div>
@@ -945,6 +961,12 @@
             const phoneKey = normalizePhone(rawPhone);
             if (phoneKey.length < 9) return alert('יש להזין מספר טלפון תקין.');
 
+            const agreedTerms = document.getElementById('reg-biz-terms-agree')?.checked;
+            const signatureName = document.getElementById('reg-biz-signature')?.value.trim();
+            if (!agreedTerms || !signatureName) {
+                return alert('יש לאשר את התקנון ולמלא חתימה דיגיטלית כדי לרשום עסק.');
+            }
+
             const bizName = document.getElementById('reg-biz-name').value.trim();
             const ownerGender = document.getElementById('reg-biz-gender').value;
             const neighborhood = document.getElementById('reg-biz-neighborhood').value;
@@ -961,6 +983,10 @@
                 houseNumber: document.getElementById('reg-biz-house').value.trim(),
                 rating: 5.0,
                 photos: [],
+                termsAccepted: true,
+                termsVersion: 'v1.0-5pct-monthly',
+                termsSignedName: signatureName,
+                termsSignedAt: new Date().toISOString(),
                 openSlots: {
                     [TODAY_DATE]: [540, 660, 780, 900, 1020],
                     [TOMORROW_DATE]: [540, 660, 780, 900, 1020],
@@ -996,14 +1022,14 @@
             }
             appState.currentUser = syncedUser;
 
-            logGAEvent('business_registered', `${newBiz.name} (${ownerGender}) [${mergedRoles.join(',')}]`);
+            logGAEvent('business_registered', `${newBiz.name} (${ownerGender}) [signed:${signatureName}]`);
             saveState();
             updateUserPill();
             updateNavAccessStates();
             refreshProviderBusinessSelect();
             closeOnboardingModal();
             switchView('provider', true);
-            alert(`העסק "${newBiz.name}" נרשם וסונכרן בהצלחה!${existingCust ? ' התפקידים לקוח + עסק פעילים יחד.' : ''}`);
+            alert(`העסק "${newBiz.name}" נרשם, התקנון נחתם (${signatureName}) וסונכרן בהצלחה!${existingCust ? ' התפקידים לקוח + עסק פעילים יחד.' : ''}`);
         }
 
         function updateUserPill() {
@@ -1142,8 +1168,8 @@
 
             const revs = getBusinessReviews(biz.id);
             document.getElementById('modal-biz-reviews').innerHTML = revs.length
-                ? revs.map(r => `<div class="p-3 rounded-2xl bg-gray-50 border border-gray-100"><div class="font-bold">${escapeHtml(r.customerName)} • <span class="text-amber-500">${'★'.repeat(r.rating)}</span></div><div class="text-gray-600 mt-1">${escapeHtml(r.comment)}</div></div>`).join('')
-                : '<p class="text-gray-400">עדיין אין תגובות לעסק זה.</p>';
+                ? revs.map(r => `<div class="p-3 rounded-2xl bg-white border border-amber-100"><div class="font-bold">${escapeHtml(r.customerName)} • <span class="text-amber-500">${'★'.repeat(r.rating)}</span></div><div class="text-gray-600 mt-1">${escapeHtml(r.comment)}</div></div>`).join('')
+                : '<p class="text-gray-400 text-center">עדיין אין תגובות לעסק זה.</p>';
 
             document.getElementById('booking-modal').classList.remove('hidden');
         }
@@ -1603,7 +1629,7 @@
                     return `
                         <div class="py-2 flex flex-wrap justify-between gap-2">
                             <span><strong>${genderIcon(b.ownerGender)} ${escapeHtml(b.name)}</strong> • ${escapeHtml(b.category)}</span>
-                            <span class="text-gray-500">${escapeHtml(b.neighborhood)}, רח' ${escapeHtml(b.street)} • עמלה: ${bizComm.toFixed(2)} ₪ (לתשלום: ${bizUnpaid.toFixed(2)} ₪)</span>
+                            <span class="text-gray-500">${escapeHtml(b.neighborhood)}, רח' ${escapeHtml(b.street)} • עמלה: ${bizComm.toFixed(2)} ₪ (לתשלום: ${bizUnpaid.toFixed(2)} ₪) • ${b.termsAccepted ? `✍️ חתום: ${escapeHtml(b.termsSignedName || 'כן')}` : '⚠️ לא חתום'}</span>
                         </div>`;
                 }).join('')
                 : '<p class="text-gray-500 py-2">עדיין לא נרשמו עסקים.</p>';
