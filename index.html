@@ -141,31 +141,52 @@
         </div>
     </div>
 
-    <!-- Booking Slot Selection Modal -->
+    <!-- Full Business Details & Booking Modal -->
     <div id="booking-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-rose-100 max-h-[90vh] overflow-y-auto">
-            <div class="flex items-center justify-between mb-3">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-rose-100 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-start justify-between gap-3 mb-4">
                 <div>
-                    <h3 id="modal-biz-name" class="text-lg font-extrabold text-gray-900"></h3>
-                    <p id="modal-biz-meta" class="text-xs text-gray-500"></p>
+                    <div id="modal-biz-badges" class="flex items-center gap-1.5 mb-1"></div>
+                    <h3 id="modal-biz-name" class="text-xl font-extrabold text-gray-900"></h3>
+                    <p id="modal-biz-meta" class="text-xs text-gray-500 mt-0.5"></p>
                 </div>
-                <button onclick="closeBookingModal()" class="p-2 rounded-xl hover:bg-gray-100 font-bold">✕</button>
+                <button onclick="closeBookingModal()" class="p-2 rounded-xl hover:bg-gray-100 font-bold text-lg">✕</button>
             </div>
-            <div class="space-y-3">
-                <div id="modal-biz-gallery" class="flex gap-2 overflow-x-auto pb-1"></div>
-                <label class="block text-xs font-bold text-gray-700">בחרי טיפול:</label>
-                <select id="modal-service-select" onchange="renderModalSlots()" class="w-full rounded-xl border bg-gray-50 px-3 py-2 text-sm font-medium"></select>
-                <label class="block text-xs font-bold text-gray-700">חלונות זמן מדורגים לפי אלגוריתם צמצום חורים (100/70/20):</label>
-                <div id="modal-slots-grid" class="grid grid-cols-2 gap-2"></div>
-                <div class="pt-2 border-t">
-                    <h4 class="text-xs font-extrabold text-gray-800 mb-2">⭐ ביקורות ודירוגים של לקוחות</h4>
+
+            <div class="space-y-5">
+                <!-- תמונות מסודרות בגריד -->
+                <div id="modal-gallery-section" class="hidden space-y-2">
+                    <h4 class="text-xs font-extrabold text-gray-800">🖼️ תמונות מהעסק</h4>
+                    <div id="modal-biz-gallery" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+                </div>
+
+                <!-- טיפולים והזמנת תור -->
+                <div class="space-y-2.5 bg-gray-50/70 p-4 rounded-2xl border border-gray-100">
+                    <label class="block text-xs font-extrabold text-gray-800">בחרי טיפול:</label>
+                    <select id="modal-service-select" onchange="renderModalSlots()" class="w-full rounded-xl border bg-white px-3 py-2.5 text-sm font-medium"></select>
+                    <label class="block text-xs font-extrabold text-gray-800 pt-1">חלונות זמן מדורגים לפי אלגוריתם צמצום חורים (100/70/20):</label>
+                    <div id="modal-slots-grid" class="grid grid-cols-2 gap-2"></div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <button type="button" onclick="sendDemoChat(activeBookingBizId)" class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold">💬 שלחי הודעה לעסק</button>
+                    <p class="text-[11px] text-amber-700 bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-200">
+                        🔒 מספר הבית המדויק ייחשף רק לאחר אישור התור.
+                    </p>
+                </div>
+
+                <!-- ביקורות ודירוגים -->
+                <div class="pt-3 border-t space-y-2">
+                    <h4 class="text-xs font-extrabold text-gray-800">⭐ ביקורות ותגובות של לקוחות</h4>
                     <div id="modal-biz-reviews" class="space-y-2 text-xs"></div>
                 </div>
-                <p class="text-[11px] text-amber-700 bg-amber-50 p-2.5 rounded-xl border border-amber-200">
-                    🔒 מטעמי פרטיות, מספר הבית המדויק ייחשף רק לאחר שבעל/ת העסק יאשר את התור.
-                </p>
             </div>
         </div>
+    </div>
+
+    <!-- Image Lightbox Modal -->
+    <div id="image-lightbox-modal" onclick="closeLightbox()" class="hidden fixed inset-0 z-[60] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <img id="lightbox-img" src="" class="max-w-full max-h-[90vh] rounded-2xl shadow-2xl object-contain">
     </div>
 
     <!-- My Bookings Modal -->
@@ -227,7 +248,7 @@
                 <h3 class="text-lg font-extrabold text-gray-900">נמצאו <span id="resultsCount" class="text-brand-rose">0</span> עסקים מומלצים</h3>
                 <button onclick="refreshFromCloud()" class="text-xs font-bold text-brand-rose hover:underline">🔄 רענון מהענן</button>
             </div>
-            <div id="businessListContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></div>
+            <div id="businessListContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
         </section>
 
         <section id="view-provider" class="hidden space-y-6">
@@ -865,7 +886,6 @@
             };
             appState.businesses.push(newBiz);
 
-            // סנכרון אוטומטי מול פרופיל הלקוח הקיים (אם קיים) כדי ששני התפקידים יעבדו יחד
             const existingCustIdx = appState.users.findIndex(u => normalizePhone(u.phoneKey || u.phone) === phoneKey);
             const existingCust = existingCustIdx !== -1 ? appState.users[existingCustIdx] : null;
             const mergedRoles = [...new Set([...(existingCust?.roles || []), 'provider', ...(existingCust ? ['customer'] : [])])];
@@ -961,36 +981,28 @@
             });
 
             document.getElementById('resultsCount').textContent = matches.length;
+            // תיבות עסק נקיות עם פרטים יבשים בלבד — לחיצה פותחת את כל הפרטים והתמונות בפנים
             document.getElementById('businessListContainer').innerHTML = matches.length
                 ? matches.map(b => {
                     const slots = (b.openSlots?.[date] || []);
-                    const photos = Array.isArray(b.photos) ? b.photos : [];
-                    const revs = getBusinessReviews(b.id);
-                    const latestReview = revs[0];
                     return `
-                        <div class="bg-white rounded-3xl p-6 border border-gray-200 shadow-sm space-y-3 hover:border-rose-200 transition">
-                            ${photos.length ? `<img src="${escapeHtml(photos[0])}" alt="${escapeHtml(b.name)}" class="w-full h-44 object-cover rounded-2xl border border-gray-100">` : ''}
-                            <div class="flex items-start justify-between">
-                                <div>
-                                    <div class="flex items-center gap-1.5">
+                        <div onclick="openBookingModal('${b.id}')" class="bg-white rounded-3xl p-5 border border-gray-200 shadow-sm hover:border-brand-rose hover:shadow-md transition cursor-pointer flex flex-col justify-between gap-3">
+                            <div class="space-y-2">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="flex items-center gap-1.5 flex-wrap">
                                         <span class="text-xs font-bold text-brand-rose bg-brand-roseLight px-2.5 py-0.5 rounded-lg">${escapeHtml(b.category)}</span>
                                         <span class="text-[11px] font-bold text-gray-600 bg-gray-100 px-2 py-0.5 rounded-lg">${genderIcon(b.ownerGender)} ${genderLabel(b.ownerGender)}</span>
                                     </div>
-                                    <h4 class="text-lg font-extrabold mt-1">${escapeHtml(b.name)}</h4>
-                                    <p class="text-xs text-gray-500">📍 ${escapeHtml(b.neighborhood)}, רח' ${escapeHtml(b.street)} <span class="text-amber-700 font-medium">(מס' בית נחשף לאחר אישור)</span></p>
+                                    <span class="text-xs font-extrabold whitespace-nowrap">⭐ ${escapeHtml(getBusinessRatingDisplay(b))}</span>
                                 </div>
-                                <span class="text-sm font-extrabold">⭐ ${escapeHtml(getBusinessRatingDisplay(b))}</span>
+                                <h4 class="text-lg font-extrabold text-gray-900">${escapeHtml(b.name)}</h4>
+                                <p class="text-xs text-gray-500">📍 ${escapeHtml(b.neighborhood)}, רח' ${escapeHtml(b.street)}</p>
                             </div>
-                            <div class="flex flex-wrap gap-1.5">
-                                ${b.services.map(s => `<span class="text-[11px] bg-gray-100 px-2.5 py-1 rounded-lg font-medium">${escapeHtml(s.name)} • ${s.price}₪</span>`).join('')}
-                            </div>
-                            <div class="text-xs font-bold ${slots.length ? 'text-emerald-700' : 'text-gray-400'}">
-                                ${slots.length ? `פנוי ב-${escapeHtml(date)}: ${slots.slice(0, 4).map(formatMinToTime).join(', ')}` : 'אין שעות פנויות בתאריך זה'}
-                            </div>
-                            ${latestReview ? `<div class="text-xs bg-amber-50/70 border border-amber-100 rounded-xl p-2.5 text-gray-700">💬 <strong>${escapeHtml(latestReview.customerName)}</strong> (${'★'.repeat(latestReview.rating)}): "${escapeHtml(latestReview.comment)}"</div>` : ''}
-                            <div class="flex gap-2 pt-2">
-                                <button onclick="openBookingModal('${b.id}')" class="px-4 py-2 rounded-xl bg-brand-rose hover:bg-brand-roseDark text-white text-xs font-bold">בחירת שעה חכמה</button>
-                                <button onclick="sendDemoChat('${b.id}')" class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold">💬 הודעה לעסק</button>
+                            <div class="flex items-center justify-between pt-2 border-t border-gray-100 text-xs">
+                                <span class="font-bold ${slots.length ? 'text-emerald-700' : 'text-gray-400'}">
+                                    ${slots.length ? `${slots.length} תורים פנויים` : 'אין פניות בתאריך זה'}
+                                </span>
+                                <span class="font-extrabold text-brand-rose">לפרטים והזמנה ←</span>
                             </div>
                         </div>`;
                 }).join('')
@@ -1000,25 +1012,42 @@
                 </div>`;
         }
 
+        function openLightbox(src) {
+            document.getElementById('lightbox-img').src = src;
+            document.getElementById('image-lightbox-modal').classList.remove('hidden');
+        }
+        function closeLightbox() {
+            document.getElementById('image-lightbox-modal').classList.add('hidden');
+        }
+
         function openBookingModal(bizId) {
             if (!appState.currentUser?.phoneKey) return openOnboardingModal('login');
             activeBookingBizId = bizId;
             const biz = appState.businesses.find(b => b.id === bizId);
             if (!biz) return;
+
+            document.getElementById('modal-biz-badges').innerHTML = `
+                <span class="text-xs font-bold text-brand-rose bg-brand-roseLight px-2.5 py-0.5 rounded-lg">${escapeHtml(biz.category)}</span>
+                <span class="text-[11px] font-bold text-gray-600 bg-gray-100 px-2 py-0.5 rounded-lg">${genderIcon(biz.ownerGender)} ${genderLabel(biz.ownerGender)}</span>
+            `;
             document.getElementById('modal-biz-name').textContent = biz.name;
-            document.getElementById('modal-biz-meta').textContent = `${biz.category} • ⭐ ${getBusinessRatingDisplay(biz)} • ${biz.neighborhood}, רח' ${biz.street}`;
+            document.getElementById('modal-biz-meta').textContent = `⭐ ${getBusinessRatingDisplay(biz)} • 📍 ${biz.neighborhood}, רח' ${biz.street}`;
 
             const photos = Array.isArray(biz.photos) ? biz.photos : [];
-            document.getElementById('modal-biz-gallery').innerHTML = photos.length
-                ? photos.map(p => `<img src="${escapeHtml(p)}" class="w-28 h-20 object-cover rounded-xl border shrink-0">`).join('')
-                : '';
+            const gallerySection = document.getElementById('modal-gallery-section');
+            const galleryGrid = document.getElementById('modal-biz-gallery');
+            gallerySection.classList.toggle('hidden', !photos.length);
+            galleryGrid.innerHTML = photos.map(p => `
+                <button type="button" onclick="openLightbox('${escapeHtml(p)}')" class="block w-full overflow-hidden rounded-2xl border border-gray-200 bg-gray-100">
+                    <img src="${escapeHtml(p)}" class="w-full h-32 sm:h-36 object-cover hover:scale-105 transition">
+                </button>`).join('');
 
             document.getElementById('modal-service-select').innerHTML = biz.services.map(s => `<option value="${s.id}">${escapeHtml(s.name)} (${s.duration} דק' • ${s.price} ₪)</option>`).join('');
             renderModalSlots();
 
             const revs = getBusinessReviews(biz.id);
             document.getElementById('modal-biz-reviews').innerHTML = revs.length
-                ? revs.map(r => `<div class="p-2.5 rounded-xl bg-gray-50 border"><div class="font-bold">${escapeHtml(r.customerName)} • <span class="text-amber-500">${'★'.repeat(r.rating)}</span></div><div class="text-gray-600 mt-0.5">${escapeHtml(r.comment)}</div></div>`).join('')
+                ? revs.map(r => `<div class="p-3 rounded-2xl bg-gray-50 border border-gray-100"><div class="font-bold">${escapeHtml(r.customerName)} • <span class="text-amber-500">${'★'.repeat(r.rating)}</span></div><div class="text-gray-600 mt-1">${escapeHtml(r.comment)}</div></div>`).join('')
                 : '<p class="text-gray-400">עדיין אין תגובות לעסק זה.</p>';
 
             document.getElementById('booking-modal').classList.remove('hidden');
@@ -1069,6 +1098,7 @@
 
         function sendDemoChat(bizId) {
             if (!appState.currentUser?.phoneKey) return openOnboardingModal('login');
+            if (!bizId) return;
             const text = prompt('מה תרצי לשאול את העסק?');
             if (!text) return;
             appState.messages.push({
@@ -1252,7 +1282,7 @@
             const photos = Array.isArray(biz.photos) ? biz.photos : [];
             document.getElementById('provider-photos-grid').innerHTML = photos.length
                 ? photos.map((src, idx) => `
-                    <div class="relative group rounded-2xl overflow-hidden border">
+                    <div class="relative group rounded-2xl overflow-hidden border bg-gray-100">
                         <img src="${escapeHtml(src)}" class="w-full h-28 object-cover">
                         <button type="button" onclick="removeBusinessPhoto(${idx})" class="absolute top-1.5 left-1.5 bg-black/70 text-white text-[11px] px-2 py-0.5 rounded-lg">✕</button>
                     </div>`).join('')
