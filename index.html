@@ -160,13 +160,19 @@
                     <div id="modal-biz-gallery" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
                 </div>
 
-                <!-- טיפולים והזמנת תור (3 ימים: היום / מחר / מחרתיים) -->
+                <!-- טיפולים והזמנת תור (3 ימים מהתאריך הנבחר) -->
                 <div class="space-y-3 bg-gray-50/70 p-4 rounded-2xl border border-gray-100">
-                    <div>
-                        <label class="block text-xs font-extrabold text-gray-800 mb-1">בחרי טיפול:</label>
-                        <select id="modal-service-select" onchange="renderModalSlots()" class="w-full rounded-xl border bg-white px-3 py-2.5 text-sm font-medium"></select>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-extrabold text-gray-800 mb-1">בחרי טיפול:</label>
+                            <select id="modal-service-select" onchange="renderModalSlots()" class="w-full rounded-xl border bg-white px-3 py-2.5 text-sm font-medium"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-extrabold text-gray-800 mb-1">הציגי 3 ימים החל מתאריך:</label>
+                            <input type="date" id="modal-date-select" onchange="renderModalSlots()" class="w-full rounded-xl border bg-white px-3 py-2 text-sm font-bold">
+                        </div>
                     </div>
-                    <label class="block text-xs font-extrabold text-gray-800 pt-1">תורים פנויים ל-3 הימים הקרובים (מדורגים לפי צמצום חורים 100/70/20):</label>
+                    <label class="block text-xs font-extrabold text-gray-800 pt-1">תורים פנויים ל-3 הימים הקרובים מהתאריך שנבחר (מדורגים לפי צמצום חורים 100/70/20):</label>
                     <div id="modal-slots-grid" class="space-y-4"></div>
                 </div>
 
@@ -452,10 +458,22 @@
             d.setDate(d.getDate() + daysOffset);
             return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         }
+
+        function getDatePlusDays(baseDateStr, daysOffset = 0) {
+            const parts = String(baseDateStr || TODAY_DATE).split('-').map(Number);
+            const d = parts.length === 3 ? new Date(parts[0], parts[1] - 1, parts[2]) : new Date();
+            d.setDate(d.getDate() + daysOffset);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function get3DaysFrom(startDateStr) {
+            const base = startDateStr || TODAY_DATE;
+            return [0, 1, 2].map(offset => getDatePlusDays(base, offset));
+        }
+
         const TODAY_DATE = getOffsetDateStr(0);
         const TOMORROW_DATE = getOffsetDateStr(1);
         const DAY_AFTER_TOMORROW_DATE = getOffsetDateStr(2);
-        const NEXT_3_DAYS = [TODAY_DATE, TOMORROW_DATE, DAY_AFTER_TOMORROW_DATE];
 
         function formatShortDate(dateStr) {
             const parts = String(dateStr || '').split('-');
@@ -477,7 +495,7 @@
             if (Array.isArray(biz.openSlots[date])) {
                 return biz.openSlots[date];
             }
-            if (date === TOMORROW_DATE || date === DAY_AFTER_TOMORROW_DATE) {
+            if (date >= TODAY_DATE) {
                 return [540, 660, 780, 900, 1020];
             }
             return [];
@@ -1040,6 +1058,8 @@
             const srv = document.getElementById('filter-service').value;
             const nb = document.getElementById('filter-neighborhood').value;
             const q = (document.getElementById('filter-search')?.value || '').trim().toLowerCase();
+            const startDate = document.getElementById('filter-date')?.value || TODAY_DATE;
+            const daysWindow = get3DaysFrom(startDate);
 
             const matches = appState.businesses.filter(b => {
                 const catOk = cat === 'all' || b.category === cat;
@@ -1053,7 +1073,7 @@
             document.getElementById('resultsCount').textContent = matches.length;
             document.getElementById('businessListContainer').innerHTML = matches.length
                 ? matches.map(b => {
-                    const totalSlots = NEXT_3_DAYS.reduce((sum, d) => {
+                    const totalSlots = daysWindow.reduce((sum, d) => {
                         const daySlots = getSlotsForDay(b, d).filter(t => !isSlotExpiredForDate(d, t));
                         return sum + daySlots.length;
                     }, 0);
@@ -1072,7 +1092,7 @@
                             </div>
                             <div class="flex items-center justify-between pt-2 border-t border-gray-100 text-xs">
                                 <span class="font-bold ${totalSlots ? 'text-emerald-700' : 'text-gray-400'}">
-                                    ${totalSlots ? `${totalSlots} תורים פנויים (3 ימים)` : 'אין פניות ב-3 הימים הקרובים'}
+                                    ${totalSlots ? `${totalSlots} תורים פנויים (3 ימים מ-${formatShortDate(startDate)})` : 'אין פניות בטווח 3 הימים'}
                                 </span>
                                 <span class="font-extrabold text-brand-rose">לפרטים והזמנה ←</span>
                             </div>
@@ -1115,6 +1135,9 @@
                 </button>`).join('');
 
             document.getElementById('modal-service-select').innerHTML = biz.services.map(s => `<option value="${s.id}">${escapeHtml(s.name)} (${s.duration} דק' • ${s.price} ₪)</option>`).join('');
+            const filterDate = document.getElementById('filter-date')?.value || TODAY_DATE;
+            const modalDateInput = document.getElementById('modal-date-select');
+            if (modalDateInput) modalDateInput.value = filterDate;
             renderModalSlots();
 
             const revs = getBusinessReviews(biz.id);
@@ -1131,9 +1154,11 @@
             if (!biz) return;
             const srvId = document.getElementById('modal-service-select').value;
             const srv = biz.services.find(s => s.id === srvId) || biz.services[0];
+            const startDate = document.getElementById('modal-date-select')?.value || document.getElementById('filter-date')?.value || TODAY_DATE;
+            const daysToShow = get3DaysFrom(startDate);
             const availableSlotClass = 'bg-sky-100 text-sky-900 border-sky-300 hover:bg-sky-200/70';
 
-            const sectionsHtml = NEXT_3_DAYS.map(date => {
+            const sectionsHtml = daysToShow.map(date => {
                 const rawSlots = getSlotsForDay(biz, date);
                 const slots = rawSlots
                     .map(t => {
@@ -1172,7 +1197,7 @@
         function requestBooking(bizId, srvId, date, startMin) {
             if (!appState.currentUser?.phoneKey) return openOnboardingModal('login');
             if (isSlotExpiredForDate(date, startMin)) {
-                return alert('השעה הזו כבר עברה. נא לבחור שעה עתידית או מחר.');
+                return alert('השעה הזו כבר עברה. נא לבחור שעה עתידית או יום אחר.');
             }
             const biz = appState.businesses.find(b => b.id === bizId);
             const srv = biz.services.find(s => s.id === srvId);
