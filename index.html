@@ -160,19 +160,13 @@
                     <div id="modal-biz-gallery" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
                 </div>
 
-                <!-- טיפולים, תאריך והזמנת תור -->
+                <!-- טיפולים והזמנת תור (היום / מחר) -->
                 <div class="space-y-3 bg-gray-50/70 p-4 rounded-2xl border border-gray-100">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-extrabold text-gray-800 mb-1">בחרי טיפול:</label>
-                            <select id="modal-service-select" onchange="renderModalSlots()" class="w-full rounded-xl border bg-white px-3 py-2.5 text-sm font-medium"></select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-extrabold text-gray-800 mb-1">📅 תאריך התור:</label>
-                            <input type="date" id="modal-date-select" onchange="onModalDateChange()" class="w-full rounded-xl border bg-white px-3 py-2 text-sm font-bold">
-                        </div>
+                    <div>
+                        <label class="block text-xs font-extrabold text-gray-800 mb-1">בחרי טיפול:</label>
+                        <select id="modal-service-select" onchange="renderModalSlots()" class="w-full rounded-xl border bg-white px-3 py-2.5 text-sm font-medium"></select>
                     </div>
-                    <label class="block text-xs font-extrabold text-gray-800 pt-1">חלונות זמן לתאריך הנבחר (מדורגים לפי צמצום חורים 100/70/20):</label>
+                    <label class="block text-xs font-extrabold text-gray-800 pt-1">תורים פנויים להיום ולמחר (מדורגים לפי צמצום חורים 100/70/20):</label>
                     <div id="modal-slots-grid" class="grid grid-cols-2 gap-2"></div>
                 </div>
 
@@ -332,6 +326,10 @@
         <section id="view-admin" class="hidden space-y-6">
             <div id="admin-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
             <div class="bg-white rounded-3xl p-6 border border-gray-200">
+                <h3 class="text-lg font-extrabold mb-3">💰 מעקב גביית עמלות (5%) לפי תור מאושר</h3>
+                <div id="admin-commissions-list" class="divide-y divide-gray-100 text-xs"></div>
+            </div>
+            <div class="bg-white rounded-3xl p-6 border border-gray-200">
                 <h3 class="text-lg font-extrabold mb-3">👥 משתמשים רשומים ותפקידים (לקוח / עסק / שניהם)</h3>
                 <div id="admin-users-list" class="divide-y divide-gray-100 text-xs"></div>
             </div>
@@ -455,6 +453,13 @@
             return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         }
         const TODAY_DATE = getOffsetDateStr(0);
+        const TOMORROW_DATE = getOffsetDateStr(1);
+
+        function getDayLabel(date) {
+            if (date === TODAY_DATE) return 'היום';
+            if (date === TOMORROW_DATE) return 'מחר';
+            return date;
+        }
 
         function getCurrentMinutesOfDay() {
             const now = new Date();
@@ -916,7 +921,10 @@
                 houseNumber: document.getElementById('reg-biz-house').value.trim(),
                 rating: 5.0,
                 photos: [],
-                openSlots: { [TODAY_DATE]: [540, 660, 780, 900, 1020] },
+                openSlots: {
+                    [TODAY_DATE]: [540, 660, 780, 900, 1020],
+                    [TOMORROW_DATE]: [540, 660, 780, 900, 1020]
+                },
                 services: [{
                     id: 'srv_' + Date.now(),
                     name: document.getElementById('reg-biz-service').value.trim(),
@@ -1009,7 +1017,6 @@
             const srv = document.getElementById('filter-service').value;
             const nb = document.getElementById('filter-neighborhood').value;
             const q = (document.getElementById('filter-search')?.value || '').trim().toLowerCase();
-            const date = document.getElementById('filter-date').value || TODAY_DATE;
 
             const matches = appState.businesses.filter(b => {
                 const catOk = cat === 'all' || b.category === cat;
@@ -1023,7 +1030,9 @@
             document.getElementById('resultsCount').textContent = matches.length;
             document.getElementById('businessListContainer').innerHTML = matches.length
                 ? matches.map(b => {
-                    const slots = (b.openSlots?.[date] || []).filter(t => !isSlotExpiredForDate(date, t));
+                    const slotsToday = (b.openSlots?.[TODAY_DATE] || []).filter(t => !isSlotExpiredForDate(TODAY_DATE, t));
+                    const slotsTomorrow = (b.openSlots?.[TOMORROW_DATE] || []).filter(t => !isSlotExpiredForDate(TOMORROW_DATE, t));
+                    const totalSlots = slotsToday.length + slotsTomorrow.length;
                     return `
                         <div onclick="openBookingModal('${b.id}')" class="bg-white rounded-3xl p-5 border border-gray-200 shadow-sm hover:border-brand-rose hover:shadow-md transition cursor-pointer flex flex-col justify-between gap-3">
                             <div class="space-y-2">
@@ -1038,8 +1047,8 @@
                                 <p class="text-xs text-gray-500">📍 ${escapeHtml(b.neighborhood)}, רח' ${escapeHtml(b.street)}</p>
                             </div>
                             <div class="flex items-center justify-between pt-2 border-t border-gray-100 text-xs">
-                                <span class="font-bold ${slots.length ? 'text-emerald-700' : 'text-gray-400'}">
-                                    ${slots.length ? `${slots.length} תורים פנויים` : 'אין פניות בתאריך זה'}
+                                <span class="font-bold ${totalSlots ? 'text-emerald-700' : 'text-gray-400'}">
+                                    ${totalSlots ? `${totalSlots} תורים פנויים (היום/מחר)` : 'אין פניות להיום או למחר'}
                                 </span>
                                 <span class="font-extrabold text-brand-rose">לפרטים והזמנה ←</span>
                             </div>
@@ -1057,12 +1066,6 @@
         }
         function closeLightbox() {
             document.getElementById('image-lightbox-modal').classList.add('hidden');
-        }
-
-        function onModalDateChange() {
-            const chosenDate = document.getElementById('modal-date-select').value || TODAY_DATE;
-            document.getElementById('filter-date').value = chosenDate;
-            renderModalSlots();
         }
 
         function openBookingModal(bizId) {
@@ -1088,7 +1091,6 @@
                 </button>`).join('');
 
             document.getElementById('modal-service-select').innerHTML = biz.services.map(s => `<option value="${s.id}">${escapeHtml(s.name)} (${s.duration} דק' • ${s.price} ₪)</option>`).join('');
-            document.getElementById('modal-date-select').value = document.getElementById('filter-date').value || TODAY_DATE;
             renderModalSlots();
 
             const revs = getBusinessReviews(biz.id);
@@ -1102,38 +1104,39 @@
 
         function renderModalSlots() {
             const biz = appState.businesses.find(b => b.id === activeBookingBizId);
-            const date = document.getElementById('modal-date-select').value || TODAY_DATE;
+            if (!biz) return;
             const srvId = document.getElementById('modal-service-select').value;
             const srv = biz.services.find(s => s.id === srvId) || biz.services[0];
-            const rawSlots = (biz.openSlots?.[date] || []);
+            const twoDays = [TODAY_DATE, TOMORROW_DATE];
 
-            const slots = rawSlots
-                .map(t => {
+            const slots = twoDays.flatMap(date => {
+                const rawSlots = (biz.openSlots?.[date] || []);
+                return rawSlots.map(t => {
                     const expired = isSlotExpiredForDate(date, t);
                     const scored = scoreSlot(biz.id, date, t, srv.duration);
-                    return { time: t, expired, ...scored };
-                })
-                .sort((a, b) => Number(a.expired) - Number(b.expired) || b.score - a.score || a.time - b.time);
+                    return { date, dayLabel: getDayLabel(date), time: t, expired, ...scored };
+                });
+            }).sort((a, b) => Number(a.expired) - Number(b.expired) || b.score - a.score || a.time - b.time);
 
             document.getElementById('modal-slots-grid').innerHTML = slots.length
                 ? slots.map(s => s.expired
                     ? `
                         <div class="p-3 rounded-2xl border border-gray-200 bg-gray-100 text-gray-400 text-right opacity-70 cursor-not-allowed">
-                            <div class="font-extrabold text-sm line-through">${formatMinToTime(s.time)}</div>
-                            <div class="text-[11px] font-bold">עברה השעה (${escapeHtml(date)})</div>
+                            <div class="font-extrabold text-sm line-through">${formatMinToTime(s.time)} • ${escapeHtml(s.dayLabel)}</div>
+                            <div class="text-[11px] font-bold">עברה השעה</div>
                         </div>`
                     : `
-                        <button type="button" onclick="requestBooking('${biz.id}', '${srv.id}', '${date}', ${s.time})" class="p-3 rounded-2xl border text-right hover:border-brand-rose transition ${s.badgeClass}">
-                            <div class="font-extrabold text-sm">${formatMinToTime(s.time)} • ${escapeHtml(date)}</div>
+                        <button type="button" onclick="requestBooking('${biz.id}', '${srv.id}', '${s.date}', ${s.time})" class="p-3 rounded-2xl border text-right hover:border-brand-rose transition ${s.badgeClass}">
+                            <div class="font-extrabold text-sm">${formatMinToTime(s.time)} • ${escapeHtml(s.dayLabel)}</div>
                             <div class="text-[11px] font-bold">ציון ${s.score} • ${escapeHtml(s.label)}</div>
                         </button>`).join('')
-                : `<p class="text-xs text-gray-500 col-span-2">אין שעות פנויות בתאריך ${escapeHtml(date)}.</p>`;
+                : '<p class="text-xs text-gray-500 col-span-2">אין שעות פנויות להיום או למחר.</p>';
         }
 
         function requestBooking(bizId, srvId, date, startMin) {
             if (!appState.currentUser?.phoneKey) return openOnboardingModal('login');
             if (isSlotExpiredForDate(date, startMin)) {
-                return alert('השעה הזו כבר עברה. נא לבחור שעה עתידית או תאריך אחר.');
+                return alert('השעה הזו כבר עברה. נא לבחור שעה עתידית או מחר.');
             }
             const biz = appState.businesses.find(b => b.id === bizId);
             const srv = biz.services.find(s => s.id === srvId);
@@ -1143,7 +1146,7 @@
             document.getElementById('confirm-booking-summary').innerHTML = `
                 <div><strong>עסק:</strong> ${escapeHtml(biz.name)}</div>
                 <div><strong>טיפול:</strong> ${escapeHtml(srv.name)} (${srv.duration} דק' • ${srv.price} ₪)</div>
-                <div><strong>תאריך:</strong> ${escapeHtml(date)}</div>
+                <div><strong>מועד:</strong> ${escapeHtml(getDayLabel(date))} (${escapeHtml(date)})</div>
                 <div><strong>שעה:</strong> ${formatMinToTime(startMin)}</div>
             `;
             document.getElementById('confirm-booking-modal').classList.remove('hidden');
@@ -1180,12 +1183,12 @@
                 customerPhoneKey: normalizePhone(appState.currentUser.phoneKey),
                 status: 'pending'
             });
-            logGAEvent('booking_requested', `${biz.name} - ${date} ${formatMinToTime(startMin)}`);
+            logGAEvent('booking_requested', `${biz.name} - ${getDayLabel(date)} ${formatMinToTime(startMin)}`);
             saveState();
             closeConfirmBookingModal();
             closeBookingModal();
             applyFilters();
-            alert(`בקשת התור ל-${date} בשעה ${formatMinToTime(startMin)} נשלחה! בעל/ת העסק יראה אותה מיד.`);
+            alert(`בקשת התור ל-${getDayLabel(date)} בשעה ${formatMinToTime(startMin)} נשלחה! בעל/ת העסק יראה אותה מיד.`);
         }
 
         function sendDemoChat(bizId) {
@@ -1227,7 +1230,7 @@
                                 <span>${escapeHtml(biz?.name)}</span>
                                 <span class="${a.status === 'confirmed' ? 'text-emerald-700' : 'text-amber-700'}">${a.status === 'confirmed' ? '✅ מאושר' : '⏳ ממתין לאישור'}</span>
                             </div>
-                            <div>${escapeHtml(a.date)} בשעה ${formatMinToTime(a.startMin)} • ${escapeHtml(a.serviceName)} (${a.price}₪)</div>
+                            <div>${escapeHtml(getDayLabel(a.date))} בשעה ${formatMinToTime(a.startMin)} • ${escapeHtml(a.serviceName)} (${a.price}₪)</div>
                             <div class="font-medium">${address}</div>
                             ${reviewAction}
                         </div>`;
@@ -1243,7 +1246,7 @@
             if (!apt || !biz) return;
             document.getElementById('review-apt-id').value = aptId;
             document.getElementById('review-biz-title').textContent = `דירוג: ${biz.name}`;
-            document.getElementById('review-apt-meta').textContent = `${apt.serviceName} • ${apt.date}`;
+            document.getElementById('review-apt-meta').textContent = `${apt.serviceName} • ${getDayLabel(apt.date)}`;
             document.getElementById('review-comment').value = '';
             setReviewRating(5);
             document.getElementById('review-modal').classList.remove('hidden');
@@ -1395,7 +1398,7 @@
             document.getElementById('provider-pending-list').innerHTML = pending.length
                 ? pending.map(a => `
                     <div class="p-3 rounded-xl border border-amber-200 bg-amber-50 flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <span><strong>${escapeHtml(a.date)} ${formatMinToTime(a.startMin)}</strong> • ${escapeHtml(a.serviceName)} (${genderIcon(a.customerGender)} ${escapeHtml(a.customerName)})</span>
+                        <span><strong>${escapeHtml(getDayLabel(a.date))} ${formatMinToTime(a.startMin)}</strong> • ${escapeHtml(a.serviceName)} (${genderIcon(a.customerGender)} ${escapeHtml(a.customerName)})</span>
                         <div class="flex gap-1.5">
                             <button onclick="updateAppointmentStatus('${a.id}', 'confirmed')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">✅ אשר</button>
                             <button onclick="updateAppointmentStatus('${a.id}', 'rejected')" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold">✕ דחה</button>
@@ -1431,10 +1434,25 @@
                     }
                 }
             }
+            if (status === 'confirmed') {
+                apt.commissionRate = 0.05;
+                apt.commissionAmount = Number(((apt.price || 0) * 0.05).toFixed(2));
+                apt.commissionStatus = apt.commissionStatus || 'unpaid';
+            }
             logGAEvent(`booking_${status}`, apt.serviceName);
             saveState();
             renderProviderDashboard();
             applyFilters();
+        }
+
+        function toggleCommissionSettled(aptId) {
+            const apt = appState.appointments.find(a => a.id === aptId);
+            if (!apt) return;
+            apt.commissionStatus = apt.commissionStatus === 'settled' ? 'unpaid' : 'settled';
+            apt.commissionSettledAt = apt.commissionStatus === 'settled' ? new Date().toISOString() : null;
+            logGAEvent('commission_status_toggled', `${apt.id} -> ${apt.commissionStatus}`);
+            saveState();
+            renderAdminDashboard();
         }
 
         function handleBlockSlot(e) {
@@ -1471,15 +1489,40 @@
 
         function renderAdminDashboard() {
             const confirmed = appState.appointments.filter(a => a.status === 'confirmed');
-            const gmv = confirmed.reduce((s, a) => s + a.price, 0);
+            const gmv = confirmed.reduce((s, a) => s + (a.price || 0), 0);
+            const totalCommission = confirmed.reduce((s, a) => s + Number(a.commissionAmount ?? ((a.price || 0) * 0.05)), 0);
+            const settledCommission = confirmed
+                .filter(a => a.commissionStatus === 'settled')
+                .reduce((s, a) => s + Number(a.commissionAmount ?? ((a.price || 0) * 0.05)), 0);
+            const unpaidCommission = Math.max(0, totalCommission - settledCommission);
+
             const femaleUsers = appState.users.filter(u => u.gender !== 'male').length;
             const maleUsers = appState.users.filter(u => u.gender === 'male').length;
             document.getElementById('admin-kpis').innerHTML = `
                 <div class="bg-white p-5 rounded-2xl border"><div class="text-xs text-gray-500">עסקים רשומים</div><div class="text-2xl font-extrabold">${appState.businesses.length}</div></div>
                 <div class="bg-white p-5 rounded-2xl border"><div class="text-xs text-gray-500">משתמשים (👩 ${femaleUsers} / 👨 ${maleUsers})</div><div class="text-2xl font-extrabold">${appState.users.length}</div></div>
                 <div class="bg-white p-5 rounded-2xl border"><div class="text-xs text-gray-500">מחזור עסקאות</div><div class="text-2xl font-extrabold text-emerald-600">${gmv} ₪</div></div>
-                <div class="bg-white p-5 rounded-2xl border"><div class="text-xs text-gray-500">עמלת 5%</div><div class="text-2xl font-extrabold text-amber-600">${(gmv * 0.05).toFixed(2)} ₪</div></div>
+                <div class="bg-white p-5 rounded-2xl border"><div class="text-xs text-gray-500">עמלת 5% (ממתין ${unpaidCommission.toFixed(2)} ₪ / נגבה ${settledCommission.toFixed(2)} ₪)</div><div class="text-2xl font-extrabold text-amber-600">${totalCommission.toFixed(2)} ₪</div></div>
             `;
+
+            document.getElementById('admin-commissions-list').innerHTML = confirmed.length
+                ? confirmed.map(a => {
+                    const biz = appState.businesses.find(b => b.id === a.businessId);
+                    const comm = Number(a.commissionAmount ?? ((a.price || 0) * 0.05)).toFixed(2);
+                    const isSettled = a.commissionStatus === 'settled';
+                    return `
+                        <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <strong>${escapeHtml(biz?.name || 'עסק')}</strong> • ${escapeHtml(getDayLabel(a.date))} ${formatMinToTime(a.startMin)} • ${escapeHtml(a.serviceName)} (${a.price || 0} ₪)
+                                <span class="text-amber-700 font-bold"> • עמלה: ${comm} ₪</span>
+                            </div>
+                            <button type="button" onclick="toggleCommissionSettled('${a.id}')" class="px-3 py-1 rounded-lg font-bold ${isSettled ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800 hover:bg-amber-200'}">
+                                ${isSettled ? '✅ נגבה (לחצי לביטול)' : '⏳ ממתין לגבייה (סמני שולם)'}
+                            </button>
+                        </div>`;
+                }).join('')
+                : '<p class="text-gray-500 py-2">אין תורים מאושרים לחישוב עמלות עדיין.</p>';
+
             document.getElementById('admin-users-list').innerHTML = appState.users.length
                 ? appState.users.map(u => `
                     <div class="py-2 flex flex-wrap justify-between gap-2">
@@ -1488,11 +1531,18 @@
                     </div>`).join('')
                 : '<p class="text-gray-500 py-2">עדיין לא נרשמו משתמשים.</p>';
             document.getElementById('admin-businesses-list').innerHTML = appState.businesses.length
-                ? appState.businesses.map(b => `
-                    <div class="py-2 flex flex-wrap justify-between gap-2">
-                        <span><strong>${genderIcon(b.ownerGender)} ${escapeHtml(b.name)}</strong> • ${escapeHtml(b.category)}</span>
-                        <span class="text-gray-500">${escapeHtml(b.neighborhood)}, רח' ${escapeHtml(b.street)} • ${escapeHtml(b.ownerPhoneKey || '')}</span>
-                    </div>`).join('')
+                ? appState.businesses.map(b => {
+                    const bizConfirmed = confirmed.filter(a => a.businessId === b.id);
+                    const bizComm = bizConfirmed.reduce((s, a) => s + Number(a.commissionAmount ?? ((a.price || 0) * 0.05)), 0);
+                    const bizUnpaid = bizConfirmed
+                        .filter(a => a.commissionStatus !== 'settled')
+                        .reduce((s, a) => s + Number(a.commissionAmount ?? ((a.price || 0) * 0.05)), 0);
+                    return `
+                        <div class="py-2 flex flex-wrap justify-between gap-2">
+                            <span><strong>${genderIcon(b.ownerGender)} ${escapeHtml(b.name)}</strong> • ${escapeHtml(b.category)}</span>
+                            <span class="text-gray-500">${escapeHtml(b.neighborhood)}, רח' ${escapeHtml(b.street)} • עמלה: ${bizComm.toFixed(2)} ₪ (לתשלום: ${bizUnpaid.toFixed(2)} ₪)</span>
+                        </div>`;
+                }).join('')
                 : '<p class="text-gray-500 py-2">עדיין לא נרשמו עסקים.</p>';
             document.getElementById('ga-events-feed').innerHTML = appState.analyticsEvents.map(ev => `
                 <div class="py-2 text-xs flex justify-between">
