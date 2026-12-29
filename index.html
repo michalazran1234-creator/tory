@@ -219,6 +219,10 @@
                 <div id="admin-users-list" class="divide-y divide-gray-100 text-xs"></div>
             </div>
             <div class="bg-white rounded-3xl p-6 border border-gray-200">
+                <h3 class="text-lg font-extrabold mb-3">🏪 עסקים רשומים במערכת</h3>
+                <div id="admin-businesses-list" class="divide-y divide-gray-100 text-xs"></div>
+            </div>
+            <div class="bg-white rounded-3xl p-6 border border-gray-200">
                 <h3 class="text-lg font-extrabold mb-3">📡 Google Analytics 4 (G-X1XSLZXWG8) – יומן אירועים</h3>
                 <div id="ga-events-feed" class="divide-y divide-gray-100"></div>
             </div>
@@ -1072,6 +1076,13 @@
                         <span class="text-gray-500">${escapeHtml(u.phone)} • ${escapeHtml(u.neighborhood || '')}</span>
                     </div>`).join('')
                 : '<p class="text-gray-500 py-2">עדיין לא נרשמו משתמשים.</p>';
+            document.getElementById('admin-businesses-list').innerHTML = appState.businesses.length
+                ? appState.businesses.map(b => `
+                    <div class="py-2 flex flex-wrap justify-between gap-2">
+                        <span><strong>${genderIcon(b.ownerGender)} ${escapeHtml(b.name)}</strong> • ${escapeHtml(b.category)}</span>
+                        <span class="text-gray-500">${escapeHtml(b.neighborhood)}, רח' ${escapeHtml(b.street)} • ${escapeHtml(b.ownerPhoneKey || '')}</span>
+                    </div>`).join('')
+                : '<p class="text-gray-500 py-2">עדיין לא נרשמו עסקים.</p>';
             document.getElementById('ga-events-feed').innerHTML = appState.analyticsEvents.map(ev => `
                 <div class="py-2 text-xs flex justify-between">
                     <span><strong>${escapeHtml(ev.event)}</strong> – ${escapeHtml(ev.detail)}</span>
