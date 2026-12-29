@@ -56,15 +56,15 @@
                         <p class="text-[11px] text-gray-500 font-medium">מערכת חכמה לניהול, דירוג ואופטימיזציית תורים <span id="syncStatus" class="text-emerald-600 font-bold"></span></p>
                     </div>
                 </div>
-                <div class="flex items-center gap-1.5 bg-gray-100 p-1 rounded-2xl overflow-x-auto">
-                    <button id="nav-customer" onclick="switchView('customer')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-brand-rose text-white shadow-sm">👩 תצוגת לקוחה</button>
-                    <button id="nav-provider" onclick="switchView('provider')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-gray-600 hover:bg-gray-200/70">💅 תצוגת בעל/ת עסק</button>
-                    <button id="nav-admin" onclick="switchView('admin')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-gray-600 hover:bg-gray-200/70">🔒 ניהול ו-Analytics</button>
+                <div id="top-nav-tabs" class="hidden items-center gap-1.5 bg-gray-100 p-1 rounded-2xl overflow-x-auto">
+                    <button id="nav-customer" onclick="switchView('customer')" class="hidden px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-brand-rose text-white shadow-sm">👩 תצוגת לקוחה</button>
+                    <button id="nav-provider" onclick="switchView('provider')" class="hidden px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-gray-600 hover:bg-gray-200/70">💅 תצוגת בעל/ת עסק</button>
+                    <button id="nav-admin" onclick="switchView('admin')" class="hidden px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-gray-600 hover:bg-gray-200/70">🔓 ניהול ו-Analytics</button>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button onclick="openOnboardingModal('customer')" id="currentUserPill" class="px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold">👤 כניסה / הרשמה</button>
+                    <button onclick="openOnboardingModal('login')" id="currentUserPill" class="px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold">👤 כניסה / הרשמה</button>
                     <button onclick="logoutUser()" id="logoutBtn" class="hidden px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold">יציאה</button>
-                    <button onclick="openMyBookingsModal()" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-roseLight hover:bg-rose-200/70 text-brand-roseDark text-sm font-bold">
+                    <button onclick="openMyBookingsModal()" id="myBookingsBtn" class="hidden items-center gap-2 px-4 py-2 rounded-xl bg-brand-roseLight hover:bg-rose-200/70 text-brand-roseDark text-sm font-bold">
                         <span>🗓️ התורים שלי</span>
                         <span id="myBookingsBadge" class="hidden px-2 py-0.5 text-xs rounded-full bg-brand-rose text-white font-extrabold">0</span>
                     </button>
@@ -78,17 +78,26 @@
         <div class="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-rose-100 max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between mb-4">
                 <div>
-                    <h2 class="text-xl font-extrabold text-gray-900">התחברות / הרשמה ל-TORY</h2>
-                    <p class="text-xs text-gray-500">הזיני מספר טלפון לזיהוי תפקידים (לקוחה / בעל עסק / שניהם)</p>
+                    <h2 class="text-xl font-extrabold text-gray-900">כניסה / הרשמה ל-TORY</h2>
+                    <p class="text-xs text-gray-500">משתמש קיים? כניסה מהירה לפי טלפון בלבד. חדש/ה? בחרי הרשמה.</p>
                 </div>
                 <button onclick="closeOnboardingModal()" class="p-2 rounded-xl hover:bg-gray-100 font-bold">✕</button>
             </div>
-            <div class="flex gap-2 bg-gray-100 p-1 rounded-2xl mb-4">
-                <button id="tab-reg-cust" onclick="switchRegTab('customer')" class="flex-1 py-2 rounded-xl text-xs font-bold bg-white shadow-sm text-brand-rose">👩 לקוח/ה</button>
-                <button id="tab-reg-biz" onclick="switchRegTab('business')" class="flex-1 py-2 rounded-xl text-xs font-bold text-gray-600">💅 בעל/ת עסק חדש</button>
+            <div class="flex gap-1.5 bg-gray-100 p-1 rounded-2xl mb-4">
+                <button id="tab-reg-login" onclick="switchRegTab('login')" class="flex-1 py-2 rounded-xl text-xs font-bold bg-white shadow-sm text-brand-rose">🔑 כניסה</button>
+                <button id="tab-reg-cust" onclick="switchRegTab('customer')" class="flex-1 py-2 rounded-xl text-xs font-bold text-gray-600">👩 הרשמת לקוח/ה</button>
+                <button id="tab-reg-biz" onclick="switchRegTab('business')" class="flex-1 py-2 rounded-xl text-xs font-bold text-gray-600">💅 הרשמת עסק</button>
             </div>
 
-            <form id="form-reg-cust" onsubmit="submitCustomerRegistration(event)" class="space-y-3">
+            <!-- Login by Phone Only -->
+            <form id="form-reg-login" onsubmit="submitPhoneLogin(event)" class="space-y-3">
+                <input type="tel" id="login-phone" required pattern="[0-9\-+\s]{9,15}" placeholder="הזיני מספר טלפון נייד (05X-XXXXXXX)" class="w-full rounded-xl border border-brand-rose/40 bg-rose-50/30 px-4 py-3 text-sm font-medium">
+                <button type="submit" class="w-full py-3 rounded-2xl bg-brand-rose hover:bg-brand-roseDark text-white font-extrabold text-sm">כניסה לחשבון ←</button>
+                <p class="text-[11px] text-center text-gray-500">עדיין לא רשום/ה? עברי ללשונית <strong>הרשמת לקוח/ה</strong> או <strong>הרשמת עסק</strong>.</p>
+            </form>
+
+            <!-- Customer Registration -->
+            <form id="form-reg-cust" onsubmit="submitCustomerRegistration(event)" class="hidden space-y-3">
                 <input type="tel" id="reg-cust-phone" required pattern="[0-9\-+\s]{9,15}" placeholder="טלפון נייד (05X-XXXXXXX) – חובה" class="w-full rounded-xl border border-brand-rose/40 bg-rose-50/30 px-4 py-2.5 text-sm font-medium">
                 <input type="text" id="reg-cust-name" required placeholder="שם מלא" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-2.5 text-sm">
                 <select id="reg-cust-gender" required class="w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-2.5 text-sm font-medium">
@@ -97,9 +106,10 @@
                 </select>
                 <select id="reg-cust-neighborhood" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-2.5 text-sm font-medium"></select>
                 <input type="text" id="reg-cust-street" list="maale-adumim-streets-list" required placeholder="רחוב במעלה אדומים" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-2.5 text-sm">
-                <button type="submit" class="w-full py-3 rounded-2xl bg-brand-rose text-white font-extrabold text-sm">התחברות / הרשמה ←</button>
+                <button type="submit" class="w-full py-3 rounded-2xl bg-brand-rose text-white font-extrabold text-sm">הרשמה כלקוח/ה ←</button>
             </form>
 
+            <!-- Business Registration -->
             <form id="form-reg-biz" onsubmit="submitBusinessRegistration(event)" class="hidden space-y-3">
                 <input type="tel" id="reg-biz-phone" required pattern="[0-9\-+\s]{9,15}" placeholder="טלפון נייד של בעל/ת העסק (05X-XXXXXXX) – חובה" class="w-full rounded-xl border border-brand-rose/40 bg-rose-50/30 px-4 py-2.5 text-sm font-medium">
                 <input type="text" id="reg-biz-name" required placeholder="שם העסק (לדוגמה: סטודיו שירה - ציפורניים)" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-2.5 text-sm">
@@ -159,7 +169,7 @@
 
     <!-- Main Content -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <section id="view-customer" class="space-y-6">
+        <section id="view-customer" class="hidden space-y-6">
             <div class="bg-white rounded-3xl p-5 border border-gray-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 shadow-sm">
                 <select id="filter-category" onchange="onCategoryFilterChange()" class="rounded-xl border bg-gray-50 px-3 py-2.5 text-sm font-medium"></select>
                 <select id="filter-service" onchange="applyFilters()" class="rounded-xl border bg-gray-50 px-3 py-2.5 text-sm font-medium"></select>
@@ -275,18 +285,33 @@
             return Boolean(phoneKey) && ADMIN_PHONES.includes(phoneKey);
         }
 
-        function getUserRoles(user, phoneKey = user?.phoneKey) {
-            const roles = new Set(Array.isArray(user?.roles) ? user.roles : (user?.role ? [user.role] : ['customer']));
-            if (phoneKey && appState.businesses.some(b => normalizePhone(b.ownerPhoneKey) === phoneKey)) {
-                roles.add('provider');
+        function hasCustomerProfile(phoneKey = normalizePhone(appState.currentUser?.phoneKey)) {
+            if (!phoneKey) return false;
+            return appState.users.some(u => normalizePhone(u.phoneKey || u.phone) === phoneKey);
+        }
+
+        function hasBusinessAccess(phoneKey = normalizePhone(appState.currentUser?.phoneKey)) {
+            if (!phoneKey) return false;
+            return appState.businesses.some(b => normalizePhone(b.ownerPhoneKey) === phoneKey);
+        }
+
+        function getUserRoles(user, phoneKey = normalizePhone(user?.phoneKey || user?.phone)) {
+            const roles = new Set();
+            if (phoneKey && hasCustomerProfile(phoneKey)) roles.add('customer');
+            if (phoneKey && hasBusinessAccess(phoneKey)) roles.add('provider');
+            if (!roles.size && Array.isArray(user?.roles)) {
+                user.roles.forEach(r => roles.add(r));
             }
-            roles.add('customer');
             return [...roles];
         }
 
         function formatRolesLabel(user) {
-            const roles = getUserRoles(user);
-            return roles.includes('provider') ? 'לקוח/ה + בעל/ת עסק' : 'לקוח/ה';
+            const phoneKey = normalizePhone(user?.phoneKey || user?.phone);
+            const isCust = hasCustomerProfile(phoneKey);
+            const isBiz = hasBusinessAccess(phoneKey);
+            if (isCust && isBiz) return 'לקוח/ה + בעל/ת עסק';
+            if (isBiz) return 'בעל/ת עסק';
+            return 'לקוח/ה';
         }
 
         function genderIcon(gender) {
@@ -515,8 +540,7 @@
             updateUserPill();
             updateNavAccessStates();
             refreshProviderBusinessSelect();
-            switchView('customer', true);
-            openOnboardingModal('customer');
+            openOnboardingModal('login');
         }
 
         async function resetDemoData() {
@@ -529,7 +553,7 @@
                 .upsert({ id: SHARED_DOC_ID, payload: { ...appState, currentUser: null }, updated_at: new Date().toISOString() });
             if (error) console.error('Supabase reset error:', error);
             initUI();
-            openOnboardingModal('customer');
+            openOnboardingModal('login');
         }
 
         function logGAEvent(event, detail) {
@@ -565,60 +589,71 @@
             return { score: 20, label: 'יוצר חור ביומן', badgeClass: 'bg-gray-100 text-gray-600' };
         }
 
-        function hasBusinessAccess() {
+        function getAllowedViews() {
             const phoneKey = normalizePhone(appState.currentUser?.phoneKey);
-            if (!phoneKey) return false;
-            return appState.businesses.some(b => normalizePhone(b.ownerPhoneKey) === phoneKey);
+            if (!phoneKey) return [];
+            const allowed = [];
+            if (hasCustomerProfile(phoneKey)) allowed.push('customer');
+            if (hasBusinessAccess(phoneKey)) allowed.push('provider');
+            if (isAuthorizedAdminPhone(phoneKey)) allowed.push('admin');
+            return allowed;
         }
 
         function updateNavAccessStates() {
+            const phoneKey = normalizePhone(appState.currentUser?.phoneKey);
+            const canCustomer = hasCustomerProfile(phoneKey);
+            const canProvider = hasBusinessAccess(phoneKey);
+            const canAdmin = isAuthorizedAdminPhone(phoneKey);
+
+            const navContainer = document.getElementById('top-nav-tabs');
+            const customerBtn = document.getElementById('nav-customer');
             const providerBtn = document.getElementById('nav-provider');
             const adminBtn = document.getElementById('nav-admin');
-            const canProvider = hasBusinessAccess();
-            const phoneKey = normalizePhone(appState.currentUser?.phoneKey);
-            const isAdminPhone = isAuthorizedAdminPhone(phoneKey);
+            const bookingsBtn = document.getElementById('myBookingsBtn');
 
-            providerBtn.title = canProvider ? 'דשבורד בעל/ת עסק' : 'זמין רק למי שרשם עסק עם הטלפון שלו';
-            adminBtn.textContent = isAdminPhone ? '🔓 ניהול ו-Analytics' : '🔒 ניהול ו-Analytics';
+            customerBtn.classList.toggle('hidden', !canCustomer);
+            providerBtn.classList.toggle('hidden', !canProvider);
+            adminBtn.classList.toggle('hidden', !canAdmin);
+
+            const anyTab = canCustomer || canProvider || canAdmin;
+            navContainer.classList.toggle('hidden', !anyTab);
+            navContainer.classList.toggle('flex', anyTab);
+
+            bookingsBtn.classList.toggle('hidden', !canCustomer);
+            bookingsBtn.classList.toggle('flex', canCustomer);
+
+            const allowed = getAllowedViews();
+            const currentVisible = ['customer', 'provider', 'admin'].find(v => !document.getElementById(`view-${v}`).classList.contains('hidden'));
+            if (allowed.length && !allowed.includes(currentVisible)) {
+                switchView(allowed[0], true);
+            } else if (!allowed.length) {
+                ['customer', 'provider', 'admin'].forEach(v => document.getElementById(`view-${v}`).classList.add('hidden'));
+            }
         }
 
         function switchView(view, skipGuard = false) {
-            const phoneKey = normalizePhone(appState.currentUser?.phoneKey);
-
-            if (!skipGuard && view === 'provider') {
-                if (!phoneKey) {
-                    alert('יש להירשם כבעל/ת עסק כדי לגשת לתצוגת בעל/ת עסק.');
-                    openOnboardingModal('business');
-                    return;
+            const allowed = getAllowedViews();
+            if (!skipGuard && !allowed.includes(view)) {
+                if (allowed.length) {
+                    switchView(allowed[0], true);
+                } else {
+                    openOnboardingModal('login');
                 }
-                if (!hasBusinessAccess()) {
-                    alert('אין לך עסק רשום על מספר הטלפון הזה, ולכן הגישה לתצוגת בעל/ת עסק חסומה. ניתן לרשום עסק בלשונית "בעל/ת עסק חדש".');
-                    openOnboardingModal('business');
-                    return;
-                }
+                return;
             }
 
-            if (!skipGuard && view === 'admin') {
-                if (!phoneKey) {
-                    alert('הגישה לניהול ו-Analytics מותרת רק למספרים מורשים. יש להירשם/להתחבר תחילה.');
-                    openOnboardingModal('customer');
-                    return;
-                }
-                if (!isAuthorizedAdminPhone(phoneKey)) {
-                    alert('הגישה לניהול ו-Analytics מותרת רק למספרים המורשים שהוגדרו.');
-                    return;
-                }
-                adminUnlockedPhone = phoneKey;
+            if (view === 'admin') {
+                adminUnlockedPhone = normalizePhone(appState.currentUser?.phoneKey);
             }
 
             ['customer', 'provider', 'admin'].forEach(v => {
                 document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
                 const btn = document.getElementById(`nav-${v}`);
-                btn.className = v === view
+                btn.className = (btn.classList.contains('hidden') ? 'hidden ' : '') + (v === view
                     ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-brand-rose text-white shadow-sm'
-                    : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-gray-600 hover:bg-gray-200/70';
+                    : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-gray-600 hover:bg-gray-200/70');
             });
-            updateNavAccessStates();
+
             if (view === 'provider') {
                 refreshProviderBusinessSelect();
                 renderProviderDashboard();
@@ -626,7 +661,7 @@
             if (view === 'admin') renderAdminDashboard();
         }
 
-        function openOnboardingModal(tab = 'customer') {
+        function openOnboardingModal(tab = 'login') {
             switchRegTab(tab);
             document.getElementById('onboarding-modal').classList.remove('hidden');
         }
@@ -634,25 +669,27 @@
             document.getElementById('onboarding-modal').classList.add('hidden');
         }
         function switchRegTab(tab) {
+            const isLogin = tab === 'login';
             const isCust = tab === 'customer';
+            const isBiz = tab === 'business';
+            document.getElementById('form-reg-login').classList.toggle('hidden', !isLogin);
             document.getElementById('form-reg-cust').classList.toggle('hidden', !isCust);
-            document.getElementById('form-reg-biz').classList.toggle('hidden', isCust);
+            document.getElementById('form-reg-biz').classList.toggle('hidden', !isBiz);
+
+            document.getElementById('tab-reg-login').className = isLogin ? 'flex-1 py-2 rounded-xl text-xs font-bold bg-white shadow-sm text-brand-rose' : 'flex-1 py-2 rounded-xl text-xs font-bold text-gray-600';
             document.getElementById('tab-reg-cust').className = isCust ? 'flex-1 py-2 rounded-xl text-xs font-bold bg-white shadow-sm text-brand-rose' : 'flex-1 py-2 rounded-xl text-xs font-bold text-gray-600';
-            document.getElementById('tab-reg-biz').className = !isCust ? 'flex-1 py-2 rounded-xl text-xs font-bold bg-white shadow-sm text-brand-rose' : 'flex-1 py-2 rounded-xl text-xs font-bold text-gray-600';
+            document.getElementById('tab-reg-biz').className = isBiz ? 'flex-1 py-2 rounded-xl text-xs font-bold bg-white shadow-sm text-brand-rose' : 'flex-1 py-2 rounded-xl text-xs font-bold text-gray-600';
         }
 
-        function upsertUserRecord({ phone, phoneKey, name, gender, neighborhood, street, extraRole }) {
+        function upsertCustomerRecord({ phone, phoneKey, name, gender, neighborhood, street }) {
             const existingIdx = appState.users.findIndex(u => normalizePhone(u.phoneKey || u.phone) === phoneKey);
             const existing = existingIdx !== -1 ? appState.users[existingIdx] : null;
-            const roles = new Set(Array.isArray(existing?.roles) ? existing.roles : ['customer']);
-            roles.add('customer');
-            if (extraRole) roles.add(extraRole);
-            if (appState.businesses.some(b => normalizePhone(b.ownerPhoneKey) === phoneKey)) roles.add('provider');
+            const isBiz = hasBusinessAccess(phoneKey);
 
             const user = {
                 id: existing?.id || ('usr_' + Date.now()),
-                role: roles.has('provider') ? 'provider' : 'customer',
-                roles: [...roles],
+                role: isBiz ? 'provider' : 'customer',
+                roles: isBiz ? ['customer', 'provider'] : ['customer'],
                 phone: phone || existing?.phone || phoneKey,
                 phoneKey,
                 name: name || existing?.name || '',
@@ -673,6 +710,56 @@
             return user;
         }
 
+        async function submitPhoneLogin(e) {
+            e.preventDefault();
+            const rawPhone = document.getElementById('login-phone').value.trim();
+            const phoneKey = normalizePhone(rawPhone);
+            if (phoneKey.length < 9) {
+                alert('יש להזין מספר טלפון תקין.');
+                return;
+            }
+
+            const existing = appState.users.find(u => normalizePhone(u.phoneKey || u.phone) === phoneKey);
+            const ownedBiz = appState.businesses.find(b => normalizePhone(b.ownerPhoneKey) === phoneKey);
+            const isAdmin = isAuthorizedAdminPhone(phoneKey);
+
+            if (!existing && !ownedBiz && !isAdmin) {
+                alert('המספר הזה עדיין לא רשום במערכת. עברי ללשונית "הרשמת לקוח/ה" או "הרשמת עסק" כדי להירשם פעם אחת.');
+                document.getElementById('reg-cust-phone').value = rawPhone;
+                switchRegTab('customer');
+                return;
+            }
+
+            const userObj = existing
+                ? { ...existing, phoneKey, roles: getUserRoles(existing, phoneKey) }
+                : {
+                    id: 'sess_' + phoneKey,
+                    role: ownedBiz ? 'provider' : 'admin',
+                    roles: ownedBiz ? ['provider'] : ['admin'],
+                    phone: rawPhone,
+                    phoneKey,
+                    name: ownedBiz?.name || 'מנהלת מערכת',
+                    gender: ownedBiz?.ownerGender || 'female',
+                    neighborhood: ownedBiz?.neighborhood || '',
+                    street: ownedBiz?.street || ''
+                };
+
+            appState.currentUser = userObj;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            logGAEvent('user_logged_in', `${phoneKey} [${userObj.roles.join(',')}]`);
+
+            updateUserPill();
+            updateBadges();
+            updateNavAccessStates();
+            refreshProviderBusinessSelect();
+            closeOnboardingModal();
+
+            const allowed = getAllowedViews();
+            if (allowed.includes('customer')) switchView('customer', true);
+            else if (allowed.includes('provider')) switchView('provider', true);
+            else if (allowed.includes('admin')) switchView('admin', true);
+        }
+
         function submitCustomerRegistration(e) {
             e.preventDefault();
             const rawPhone = document.getElementById('reg-cust-phone').value.trim();
@@ -688,12 +775,15 @@
             const neighborhood = document.getElementById('reg-cust-neighborhood').value;
             const street = document.getElementById('reg-cust-street').value.trim();
 
-            const user = upsertUserRecord({ phone: rawPhone, phoneKey, name: nameInput, gender, neighborhood, street });
+            const user = upsertCustomerRecord({ phone: rawPhone, phoneKey, name: nameInput, gender, neighborhood, street });
 
             logGAEvent(existing ? 'customer_logged_in' : 'customer_registered', `${user.phoneKey} (${gender}) [${user.roles.join(',')}]`);
             saveState();
+            updateUserPill();
+            updateNavAccessStates();
             refreshProviderBusinessSelect();
             closeOnboardingModal();
+            switchView('customer', true);
             applyFilters();
         }
 
@@ -731,26 +821,40 @@
             };
             appState.businesses.push(newBiz);
 
-            upsertUserRecord({ phone: rawPhone, phoneKey, name: bizName, gender: ownerGender, neighborhood, street, extraRole: 'provider' });
-
-            document.getElementById('filter-category').value = 'all';
-            onCategoryFilterChange();
-            document.getElementById('filter-neighborhood').value = 'all';
+            const existingCust = appState.users.find(u => normalizePhone(u.phoneKey || u.phone) === phoneKey);
+            appState.currentUser = {
+                id: existingCust?.id || ('biz_usr_' + phoneKey),
+                role: 'provider',
+                roles: existingCust ? ['customer', 'provider'] : ['provider'],
+                phone: rawPhone,
+                phoneKey,
+                name: existingCust?.name || bizName,
+                gender: existingCust?.gender || ownerGender,
+                neighborhood: existingCust?.neighborhood || neighborhood,
+                street: existingCust?.street || street
+            };
 
             logGAEvent('business_registered', `${newBiz.name} (${ownerGender})`);
             saveState();
+            updateUserPill();
+            updateNavAccessStates();
             refreshProviderBusinessSelect();
             closeOnboardingModal();
-            applyFilters();
-            alert(`העסק "${newBiz.name}" נרשם בהצלחה! הטלפון שלך מזוהה כעת גם כבעל/ת עסק וגם כלקוח/ה.`);
+            switchView('provider', true);
+            alert(`העסק "${newBiz.name}" נרשם בהצלחה! בפעם הבאה אפשר להיכנס מיד רק עם מספר הטלפון.`);
         }
 
         function updateUserPill() {
             const pill = document.getElementById('currentUserPill');
             const logoutBtn = document.getElementById('logoutBtn');
             if (appState.currentUser?.name) {
-                const roleBadge = hasBusinessAccess() ? ' • עסק+לקוח' : '';
-                pill.textContent = `${genderIcon(appState.currentUser.gender)} ${appState.currentUser.name}${roleBadge}`;
+                const phoneKey = normalizePhone(appState.currentUser.phoneKey);
+                const badges = [];
+                if (hasCustomerProfile(phoneKey)) badges.push('לקוח');
+                if (hasBusinessAccess(phoneKey)) badges.push('עסק');
+                if (isAuthorizedAdminPhone(phoneKey)) badges.push('ניהול');
+                const suffix = badges.length ? ` • ${badges.join('+')}` : '';
+                pill.textContent = `${genderIcon(appState.currentUser.gender)} ${appState.currentUser.name}${suffix}`;
                 logoutBtn.classList.remove('hidden');
             } else {
                 pill.textContent = '👤 כניסה / הרשמה';
@@ -826,13 +930,13 @@
                 }).join('')
                 : `<div class="col-span-full bg-white rounded-3xl p-8 border border-dashed border-gray-300 text-center space-y-2">
                     <p class="text-sm font-bold text-gray-800">עדיין לא נרשמו עסקים במערכת</p>
-                    <p class="text-xs text-gray-500">לחצי על <strong>כניסה / הרשמה</strong> ← <strong>בעל/ת עסק חדש</strong> כדי להוסיף את העסק הראשון.</p>
+                    <p class="text-xs text-gray-500">לחצי על <strong>כניסה / הרשמה</strong> ← <strong>הרשמת עסק</strong> כדי להוסיף את העסק הראשון.</p>
                 </div>`;
         }
 
         function openBookingModal(bizId) {
             if (!appState.currentUser?.phoneKey) {
-                openOnboardingModal('customer');
+                openOnboardingModal('login');
                 return;
             }
             activeBookingBizId = bizId;
@@ -866,7 +970,7 @@
 
         function requestBooking(bizId, srvId, date, startMin) {
             if (!appState.currentUser?.phoneKey) {
-                openOnboardingModal('customer');
+                openOnboardingModal('login');
                 return;
             }
             const biz = appState.businesses.find(b => b.id === bizId);
@@ -895,7 +999,7 @@
 
         function sendDemoChat(bizId) {
             if (!appState.currentUser?.phoneKey) {
-                openOnboardingModal('customer');
+                openOnboardingModal('login');
                 return;
             }
             const text = prompt('מה תרצי לשאול את העסק?');
@@ -915,7 +1019,7 @@
 
         function openMyBookingsModal() {
             if (!appState.currentUser?.phoneKey) {
-                openOnboardingModal('customer');
+                openOnboardingModal('login');
                 return;
             }
             const list = getMyBookings();
@@ -962,7 +1066,7 @@
             const biz = getMyBusinesses().find(b => b.id === bizId);
             if (!biz) {
                 document.getElementById('provider-kpis').innerHTML = '';
-                document.getElementById('provider-pending-list').innerHTML = '<p class="text-xs text-gray-500">אין עסק רשום למספר הטלפון המחובר כרגע. כדי לנהל עסק, הירשמי דרך <strong>כניסה / הרשמה ← בעל/ת עסק חדש</strong>.</p>';
+                document.getElementById('provider-pending-list').innerHTML = '<p class="text-xs text-gray-500">אין עסק רשום למספר הטלפון המחובר כרגע.</p>';
                 document.getElementById('provider-timeline').innerHTML = '';
                 document.getElementById('provider-chat-panel').innerHTML = '';
                 document.getElementById('provider-chat-badge').textContent = '0 הודעות';
@@ -1114,7 +1218,7 @@
             initUI();
             setupAutoSync();
             if (!appState.currentUser?.phoneKey) {
-                openOnboardingModal('customer');
+                openOnboardingModal('login');
             }
         };
     </script>
