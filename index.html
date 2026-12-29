@@ -160,14 +160,14 @@
                     <div id="modal-biz-gallery" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
                 </div>
 
-                <!-- טיפולים והזמנת תור (היום / מחר) -->
+                <!-- טיפולים והזמנת תור (3 ימים: היום / מחר / מחרתיים) -->
                 <div class="space-y-3 bg-gray-50/70 p-4 rounded-2xl border border-gray-100">
                     <div>
                         <label class="block text-xs font-extrabold text-gray-800 mb-1">בחרי טיפול:</label>
                         <select id="modal-service-select" onchange="renderModalSlots()" class="w-full rounded-xl border bg-white px-3 py-2.5 text-sm font-medium"></select>
                     </div>
-                    <label class="block text-xs font-extrabold text-gray-800 pt-1">תורים פנויים להיום ולמחר (מדורגים לפי צמצום חורים 100/70/20):</label>
-                    <div id="modal-slots-grid" class="grid grid-cols-2 gap-2"></div>
+                    <label class="block text-xs font-extrabold text-gray-800 pt-1">תורים פנויים ל-3 הימים הקרובים (מדורגים לפי צמצום חורים 100/70/20):</label>
+                    <div id="modal-slots-grid" class="space-y-4"></div>
                 </div>
 
                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -454,11 +454,33 @@
         }
         const TODAY_DATE = getOffsetDateStr(0);
         const TOMORROW_DATE = getOffsetDateStr(1);
+        const DAY_AFTER_TOMORROW_DATE = getOffsetDateStr(2);
+        const NEXT_3_DAYS = [TODAY_DATE, TOMORROW_DATE, DAY_AFTER_TOMORROW_DATE];
+
+        function formatShortDate(dateStr) {
+            const parts = String(dateStr || '').split('-');
+            if (parts.length !== 3) return dateStr || '';
+            return `${parts[2]}.${parts[1]}`;
+        }
 
         function getDayLabel(date) {
-            if (date === TODAY_DATE) return 'היום';
-            if (date === TOMORROW_DATE) return 'מחר';
-            return date;
+            const shortDate = formatShortDate(date);
+            if (date === TODAY_DATE) return `היום • ${shortDate}`;
+            if (date === TOMORROW_DATE) return `מחר • ${shortDate}`;
+            if (date === DAY_AFTER_TOMORROW_DATE) return `מחרתיים • ${shortDate}`;
+            return shortDate;
+        }
+
+        function getSlotsForDay(biz, date) {
+            if (!biz) return [];
+            biz.openSlots = biz.openSlots || {};
+            if (Array.isArray(biz.openSlots[date])) {
+                return biz.openSlots[date];
+            }
+            if (date === TOMORROW_DATE || date === DAY_AFTER_TOMORROW_DATE) {
+                return [540, 660, 780, 900, 1020];
+            }
+            return [];
         }
 
         function getCurrentMinutesOfDay() {
@@ -691,19 +713,19 @@
 
         function scoreSlot(bizId, date, slotStartMin, duration) {
             const existing = appState.appointments.filter(a => a.businessId === bizId && a.date === date && (a.status === 'confirmed' || a.status === 'blocked' || a.status === 'pending'));
-            if (!existing.length) return { score: 70, label: 'חלון פנוי ראשון', badgeClass: 'bg-sky-50 text-sky-700' };
+            if (!existing.length) return { score: 70, label: 'חלון פנוי ראשון' };
             let minGap = Infinity;
             for (const a of existing) {
                 const aEnd = a.startMin + a.duration;
                 const sEnd = slotStartMin + duration;
                 if (sEnd === a.startMin || slotStartMin === aEnd) {
-                    return { score: 100, label: 'מומלץ • ללא חורים', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+                    return { score: 100, label: 'מומלץ • ללא חורים' };
                 }
                 const gap = Math.min(Math.abs(a.startMin - sEnd), Math.abs(slotStartMin - aEnd));
                 if (gap < minGap) minGap = gap;
             }
-            if (minGap <= 60) return { score: 70, label: 'טוב • פער קטן', badgeClass: 'bg-amber-50 text-amber-700 border-amber-200' };
-            return { score: 20, label: 'יוצר חור ביומן', badgeClass: 'bg-gray-100 text-gray-600' };
+            if (minGap <= 60) return { score: 70, label: 'טוב • פער קטן' };
+            return { score: 20, label: 'יוצר חור ביומן' };
         }
 
         function getBusinessReviews(bizId) {
@@ -923,7 +945,8 @@
                 photos: [],
                 openSlots: {
                     [TODAY_DATE]: [540, 660, 780, 900, 1020],
-                    [TOMORROW_DATE]: [540, 660, 780, 900, 1020]
+                    [TOMORROW_DATE]: [540, 660, 780, 900, 1020],
+                    [DAY_AFTER_TOMORROW_DATE]: [540, 660, 780, 900, 1020]
                 },
                 services: [{
                     id: 'srv_' + Date.now(),
@@ -1030,9 +1053,10 @@
             document.getElementById('resultsCount').textContent = matches.length;
             document.getElementById('businessListContainer').innerHTML = matches.length
                 ? matches.map(b => {
-                    const slotsToday = (b.openSlots?.[TODAY_DATE] || []).filter(t => !isSlotExpiredForDate(TODAY_DATE, t));
-                    const slotsTomorrow = (b.openSlots?.[TOMORROW_DATE] || []).filter(t => !isSlotExpiredForDate(TOMORROW_DATE, t));
-                    const totalSlots = slotsToday.length + slotsTomorrow.length;
+                    const totalSlots = NEXT_3_DAYS.reduce((sum, d) => {
+                        const daySlots = getSlotsForDay(b, d).filter(t => !isSlotExpiredForDate(d, t));
+                        return sum + daySlots.length;
+                    }, 0);
                     return `
                         <div onclick="openBookingModal('${b.id}')" class="bg-white rounded-3xl p-5 border border-gray-200 shadow-sm hover:border-brand-rose hover:shadow-md transition cursor-pointer flex flex-col justify-between gap-3">
                             <div class="space-y-2">
@@ -1048,7 +1072,7 @@
                             </div>
                             <div class="flex items-center justify-between pt-2 border-t border-gray-100 text-xs">
                                 <span class="font-bold ${totalSlots ? 'text-emerald-700' : 'text-gray-400'}">
-                                    ${totalSlots ? `${totalSlots} תורים פנויים (היום/מחר)` : 'אין פניות להיום או למחר'}
+                                    ${totalSlots ? `${totalSlots} תורים פנויים (3 ימים)` : 'אין פניות ב-3 הימים הקרובים'}
                                 </span>
                                 <span class="font-extrabold text-brand-rose">לפרטים והזמנה ←</span>
                             </div>
@@ -1107,30 +1131,42 @@
             if (!biz) return;
             const srvId = document.getElementById('modal-service-select').value;
             const srv = biz.services.find(s => s.id === srvId) || biz.services[0];
-            const twoDays = [TODAY_DATE, TOMORROW_DATE];
+            const availableSlotClass = 'bg-sky-100 text-sky-900 border-sky-300 hover:bg-sky-200/70';
 
-            const slots = twoDays.flatMap(date => {
-                const rawSlots = (biz.openSlots?.[date] || []);
-                return rawSlots.map(t => {
-                    const expired = isSlotExpiredForDate(date, t);
-                    const scored = scoreSlot(biz.id, date, t, srv.duration);
-                    return { date, dayLabel: getDayLabel(date), time: t, expired, ...scored };
-                });
-            }).sort((a, b) => Number(a.expired) - Number(b.expired) || b.score - a.score || a.time - b.time);
+            const sectionsHtml = NEXT_3_DAYS.map(date => {
+                const rawSlots = getSlotsForDay(biz, date);
+                const slots = rawSlots
+                    .map(t => {
+                        const expired = isSlotExpiredForDate(date, t);
+                        const scored = scoreSlot(biz.id, date, t, srv.duration);
+                        return { date, time: t, expired, ...scored };
+                    })
+                    .sort((a, b) => Number(a.expired) - Number(b.expired) || b.score - a.score || a.time - b.time);
 
-            document.getElementById('modal-slots-grid').innerHTML = slots.length
-                ? slots.map(s => s.expired
-                    ? `
-                        <div class="p-3 rounded-2xl border border-gray-200 bg-gray-100 text-gray-400 text-right opacity-70 cursor-not-allowed">
-                            <div class="font-extrabold text-sm line-through">${formatMinToTime(s.time)} • ${escapeHtml(s.dayLabel)}</div>
-                            <div class="text-[11px] font-bold">עברה השעה</div>
-                        </div>`
-                    : `
-                        <button type="button" onclick="requestBooking('${biz.id}', '${srv.id}', '${s.date}', ${s.time})" class="p-3 rounded-2xl border text-right hover:border-brand-rose transition ${s.badgeClass}">
-                            <div class="font-extrabold text-sm">${formatMinToTime(s.time)} • ${escapeHtml(s.dayLabel)}</div>
-                            <div class="text-[11px] font-bold">ציון ${s.score} • ${escapeHtml(s.label)}</div>
-                        </button>`).join('')
-                : '<p class="text-xs text-gray-500 col-span-2">אין שעות פנויות להיום או למחר.</p>';
+                const gridItems = slots.length
+                    ? slots.map(s => s.expired
+                        ? `
+                            <div class="p-3 rounded-2xl border border-gray-200 bg-gray-100 text-gray-400 text-right opacity-70 cursor-not-allowed">
+                                <div class="font-extrabold text-sm line-through">${formatMinToTime(s.time)}</div>
+                                <div class="text-[11px] font-bold">עברה השעה</div>
+                            </div>`
+                        : `
+                            <button type="button" onclick="requestBooking('${biz.id}', '${srv.id}', '${s.date}', ${s.time})" class="p-3 rounded-2xl border text-right hover:border-sky-500 transition ${availableSlotClass}">
+                                <div class="font-extrabold text-sm">${formatMinToTime(s.time)}</div>
+                                <div class="text-[11px] font-bold">ציון ${s.score} • ${escapeHtml(s.label)}</div>
+                            </button>`).join('')
+                    : '<p class="text-xs text-gray-400 col-span-2">אין משבצות פנויות ליום זה.</p>';
+
+                return `
+                    <div class="space-y-2">
+                        <div class="text-xs font-extrabold text-gray-800 border-b border-gray-200 pb-1">${escapeHtml(getDayLabel(date))}</div>
+                        <div class="grid grid-cols-2 gap-2">${gridItems}</div>
+                    </div>`;
+            }).join('');
+
+            const container = document.getElementById('modal-slots-grid');
+            container.className = 'space-y-4';
+            container.innerHTML = sectionsHtml;
         }
 
         function requestBooking(bizId, srvId, date, startMin) {
@@ -1169,7 +1205,9 @@
             const srv = biz?.services.find(s => s.id === srvId);
             if (!biz || !srv) return;
 
-            biz.openSlots[date] = (biz.openSlots[date] || []).filter(t => t !== startMin);
+            biz.openSlots = biz.openSlots || {};
+            const baseSlots = getSlotsForDay(biz, date);
+            biz.openSlots[date] = baseSlots.filter(t => t !== startMin);
             appState.appointments.push({
                 id: 'apt_' + Date.now(),
                 businessId: bizId,
