@@ -166,7 +166,7 @@
                     <div class="max-h-32 overflow-y-auto p-2.5 rounded-xl bg-white border border-amber-100 text-gray-700 leading-relaxed space-y-1.5">
                         <p>1. בעל/ת העסק מתחייב/ת לנהל זמינות תורים עדכנית ולכבד תורים שאושרו ללקוחות.</p>
                         <p>2. <strong>דמי מנוי חודשיים (40 ₪):</strong> החיוב חל על עסקים בלבד (הלקוחות אינן משלמות עמלה או דמי שימוש). <strong>החודש הראשון חינם</strong> מיום ההרשמה.</p>
-                        <p>3. בתום 30 ימי הניסיון תישלח התראה והאתר של העסק ייחסם עד לתשלום 40 ₪ ב-Bit (סריקת QR למיכל עזרן) ואישור ההנהלה.</p>
+                        <p>3. בתום 30 ימי הניסיון תישלח התראה והאתר של העסק ייחסם עד לתשלום 40 ₪ ב-Bit (העברה/סריקת QR למיכל עזרן) ואישור ההנהלה.</p>
                         <p>4. מספר הבית המדויק ייחשף ללקוחה רק לאחר אישור התור.</p>
                     </div>
                     <label class="flex items-start gap-2 cursor-pointer font-bold text-gray-800">
@@ -200,13 +200,13 @@
                     <div id="modal-biz-gallery" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
                 </div>
 
-                <!-- ביקורות ודירוגים (במרכז ולפני התאריכים) -->
+                <!-- ביקורות ודירוגים -->
                 <div class="bg-amber-50/50 border border-amber-100 rounded-2xl p-4 space-y-2.5 text-center">
                     <h4 class="text-sm font-extrabold text-gray-900">⭐ ביקורות ותגובות של לקוחות</h4>
                     <div id="modal-biz-reviews" class="space-y-2 text-xs text-right max-w-xl mx-auto"></div>
                 </div>
 
-                <!-- טיפולים והזמנת תור (3 ימים מהתאריך הנבחר) -->
+                <!-- טיפולים והזמנת תור -->
                 <div class="space-y-3 bg-gray-50/70 p-4 rounded-2xl border border-gray-100">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
@@ -328,25 +328,68 @@
 
             <div id="provider-subscription-banner" class="hidden rounded-2xl p-4 border text-xs font-bold"></div>
 
-            <!-- Paywall Card (Bit QR + Backup Link) -->
+            <!-- Paywall Card (Bit QR + Manual Transfer + Backup Link) -->
             <div id="provider-paywall-card" class="hidden rounded-3xl p-6 border-2 border-rose-300 bg-rose-50/90 space-y-4 text-center">
                 <div class="text-lg font-extrabold text-rose-900">🔒 העסק מושהה זמנית – נדרש חידוש מנוי (40 ₪/חודש)</div>
                 <p id="provider-paywall-text" class="text-xs text-rose-800 font-medium max-w-xl mx-auto"></p>
 
                 <div class="flex flex-col items-center gap-2">
-                    <button type="button" onclick="openLightbox(BIT_QR_IMAGE_URL)" class="p-3 bg-white rounded-3xl border border-rose-200 shadow-sm hover:scale-[1.02] transition">
-                        <img id="provider-bit-qr" src="./bit-qr.jpg" alt="קוד QR לתשלום ב-Bit למיכל עזרן" class="w-52 h-72 object-contain rounded-2xl">
+                    <button type="button" onclick="openQrLightbox()" class="p-3 bg-white rounded-3xl border border-rose-200 shadow-sm hover:scale-[1.02] transition">
+                        <img id="provider-bit-qr" src="./bit-qr.jpg" alt="קוד QR לתשלום ב-Bit" onload="onBitQrLoaded()" onerror="onBitQrError()" class="hidden w-52 h-72 object-contain rounded-2xl">
+                        <div id="provider-bit-qr-fallback" class="w-52 h-52 flex flex-col items-center justify-center rounded-2xl bg-gray-50 border border-dashed border-rose-200 p-3 gap-2">
+                            <svg viewBox="0 0 120 120" class="w-36 h-36 text-gray-900" aria-label="סמל QR לתשלום Bit">
+                                <rect x="6" y="6" width="34" height="34" fill="none" stroke="currentColor" stroke-width="8"/>
+                                <rect x="16" y="16" width="14" height="14" fill="currentColor"/>
+                                <rect x="80" y="6" width="34" height="34" fill="none" stroke="currentColor" stroke-width="8"/>
+                                <rect x="90" y="16" width="14" height="14" fill="currentColor"/>
+                                <rect x="6" y="80" width="34" height="34" fill="none" stroke="currentColor" stroke-width="8"/>
+                                <rect x="16" y="90" width="14" height="14" fill="currentColor"/>
+                                <rect x="50" y="14" width="10" height="10" fill="currentColor"/>
+                                <rect x="50" y="34" width="10" height="18" fill="currentColor"/>
+                                <rect x="14" y="50" width="22" height="10" fill="currentColor"/>
+                                <rect x="48" y="60" width="24" height="10" fill="currentColor"/>
+                                <rect x="82" y="52" width="14" height="14" fill="currentColor"/>
+                                <rect x="52" y="82" width="16" height="16" fill="currentColor"/>
+                                <rect x="78" y="78" width="12" height="28" fill="currentColor"/>
+                                <rect x="98" y="88" width="16" height="16" fill="currentColor"/>
+                            </svg>
+                            <span class="text-[11px] font-extrabold text-rose-800">העבירי ב-Bit ל-0586877411</span>
+                        </div>
                     </button>
-                    <span class="text-[11px] text-gray-600 font-bold">סרקי ב-Bit והעבירי 40 ₪ (לחיצה על הברקוד להגדלה)</span>
+                    <span class="text-[11px] text-gray-600 font-bold">לחיצה על הברקוד להגדלה</span>
                 </div>
 
+                <!-- כפתור פתיחת העברה ידנית ב-Bit -->
                 <div class="flex flex-wrap justify-center gap-2 pt-1">
-                    <a href="https://www.bitpay.co.il/" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-extrabold">
-                        💳 פתיחת אתר Bit
-                    </a>
+                    <button type="button" onclick="toggleManualBitBox()" class="px-5 py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-extrabold">
+                        📲 העברה ידנית ב-Bit
+                    </button>
                     <button type="button" onclick="markBusinessBitSent()" class="px-5 py-2.5 rounded-2xl bg-gray-900 hover:bg-gray-800 text-white text-sm font-extrabold">
                         📩 דיווחתי ששילמתי ב-Bit
                     </button>
+                </div>
+
+                <!-- פרטי העברה ידנית (נפתחים בלחיצה על העברה ידנית ב-Bit) -->
+                <div id="manual-bit-box" class="hidden max-w-md mx-auto p-4 rounded-2xl bg-white border border-rose-200 space-y-2.5 text-right">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-gray-900">פרטי העברה ב-Bit</span>
+                        <button type="button" onclick="toggleManualBitBox(false)" class="text-xs font-bold text-gray-400 hover:text-gray-700">✕</button>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 text-xs">
+                        <span class="text-gray-600">מספר להעברה: <strong id="manual-bit-phone-label" class="text-gray-900 font-mono">0586877411</strong></span>
+                        <button type="button" onclick="copyManualBitPhone()" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 font-extrabold">
+                            📋 העתק מספר
+                        </button>
+                    </div>
+                    <div class="text-[11px] text-gray-600">סכום: <strong>40 ₪</strong> • מוטב: <strong>מיכל עזרן</strong></div>
+                    <div class="flex flex-wrap gap-2 pt-1">
+                        <a href="https://www.bitpay.co.il/" target="_blank" rel="noopener noreferrer" class="flex-1 text-center px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 text-xs font-extrabold border border-sky-200">
+                            פתיחת אתר Bit
+                        </a>
+                        <a id="manual-bit-whatsapp-link" href="https://wa.me/972586877411?text=%D7%94%D7%99%D7%99%20%D7%9E%D7%99%D7%9B%D7%9C%2C%20%D7%A9%D7%9C%D7%97%D7%AA%D7%99%2040%20%D7%A9%22%D7%97%20%D7%91-Bit%20%D7%A2%D7%9C%20%D7%94%D7%9E%D7%A0%D7%95%D7%99%20%D7%91-TORY" target="_blank" rel="noopener noreferrer" class="flex-1 text-center px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-extrabold border border-emerald-200">
+                            שליחת אישור ב-WhatsApp
+                        </a>
+                    </div>
                 </div>
             </div>
 
@@ -468,10 +511,12 @@
         const TRIAL_DAYS = 30;
         const BILLING_CYCLE_DAYS = 30;
         const BIT_QR_IMAGE_URL = './bit-qr.jpg';
+        const MANUAL_BIT_PHONE = '0586877411';
         const ADMIN_PHONES = ['0586877411', '0584571914'];
         let adminUnlockedPhone = null;
         let selectedReviewRating = 5;
         let pendingBookingDraft = null;
+        let bitQrAvailable = false;
 
         // Supabase Cloud Config
         const SUPABASE_URL = 'https://vemthhyebislgvruuidm.supabase.co';
@@ -1301,6 +1346,65 @@
             document.getElementById('image-lightbox-modal').classList.add('hidden');
         }
 
+        function onBitQrLoaded() {
+            bitQrAvailable = true;
+            const img = document.getElementById('provider-bit-qr');
+            const fallback = document.getElementById('provider-bit-qr-fallback');
+            if (img) img.classList.remove('hidden');
+            if (fallback) fallback.classList.add('hidden');
+        }
+
+        function onBitQrError() {
+            bitQrAvailable = false;
+            const img = document.getElementById('provider-bit-qr');
+            const fallback = document.getElementById('provider-bit-qr-fallback');
+            if (img) img.classList.add('hidden');
+            if (fallback) fallback.classList.remove('hidden');
+        }
+
+        function syncBitQrDisplay() {
+            const phoneLabel = document.getElementById('manual-bit-phone-label');
+            if (phoneLabel) phoneLabel.textContent = MANUAL_BIT_PHONE;
+            const waLink = document.getElementById('manual-bit-whatsapp-link');
+            if (waLink) {
+                const intl = MANUAL_BIT_PHONE.startsWith('0') ? '972' + MANUAL_BIT_PHONE.slice(1) : MANUAL_BIT_PHONE;
+                const msg = encodeURIComponent('היי מיכל, שלחתי 40 ש"ח ב-Bit על המנוי ב-TORY');
+                waLink.href = `https://wa.me/${intl}?text=${msg}`;
+            }
+            const img = document.getElementById('provider-bit-qr');
+            if (img && img.getAttribute('src') !== BIT_QR_IMAGE_URL) {
+                img.src = BIT_QR_IMAGE_URL;
+            }
+        }
+
+        function openQrLightbox() {
+            if (bitQrAvailable) {
+                openLightbox(BIT_QR_IMAGE_URL);
+                return;
+            }
+            const svgInner = document.querySelector('#provider-bit-qr-fallback svg')?.innerHTML || '';
+            if (!svgInner) return;
+            openLightbox('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+                `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="420" viewBox="0 0 420 420"><rect width="420" height="420" fill="#ffffff"/><g transform="translate(90,70) scale(2)">${svgInner}</g><text x="210" y="365" text-anchor="middle" font-family="Heebo,sans-serif" font-size="22" font-weight="800" fill="#1e293b">Bit: ${MANUAL_BIT_PHONE} (40 ₪)</text></svg>`
+            ));
+        }
+
+        function toggleManualBitBox(forceState) {
+            const box = document.getElementById('manual-bit-box');
+            if (!box) return;
+            const shouldShow = typeof forceState === 'boolean' ? forceState : box.classList.contains('hidden');
+            box.classList.toggle('hidden', !shouldShow);
+        }
+
+        async function copyManualBitPhone() {
+            try {
+                await navigator.clipboard.writeText(MANUAL_BIT_PHONE);
+                alert(`המספר ${MANUAL_BIT_PHONE} הועתק ללוח.`);
+            } catch {
+                prompt('העתיקי את המספר להעברה ב-Bit:', MANUAL_BIT_PHONE);
+            }
+        }
+
         function openBookingModal(bizId) {
             if (!appState.currentUser?.phoneKey) return openOnboardingModal('login');
             activeBookingBizId = bizId;
@@ -1701,8 +1805,7 @@
             const sub = ensureBusinessSubscriptionMeta(biz);
             const isLocked = !isBusinessActiveForCustomers(biz);
 
-            const qrImg = document.getElementById('provider-bit-qr');
-            if (qrImg) qrImg.src = BIT_QR_IMAGE_URL;
+            syncBitQrDisplay();
 
             if (isLocked) {
                 banner.classList.add('hidden');
@@ -1711,8 +1814,8 @@
                 const statusText = biz.billingStatus === 'pending_verification'
                     ? 'הדיווח על תשלום ב-Bit התקבל וממתין לאישור הנהלת TORY. העסק יישאר חסום עד לאישור.'
                     : (biz.billingStatus === 'suspended'
-                        ? 'העסק הושהה ידנית על ידי הנהלת TORY. להסדרה, סרקי את הקוד והעבירי 40 ₪ ב-Bit.'
-                        : `החודש החינמי הסתיים בתאריך ${formatFullDateHe(biz.trialEndsAt)}. כדי להחזיר את העסק לאוויר, סרקי את הקוד והעבירי ${MONTHLY_BUSINESS_FEE} ₪ ב-Bit.`);
+                        ? `העסק הושהה ידנית על ידי הנהלת TORY. להסדרה, העבירי ${MONTHLY_BUSINESS_FEE} ₪ ב-Bit ל-${MANUAL_BIT_PHONE}.`
+                        : `החודש החינמי הסתיים בתאריך ${formatFullDateHe(biz.trialEndsAt)}. כדי להחזיר את העסק לאוויר, העבירי ${MONTHLY_BUSINESS_FEE} ₪ ב-Bit ל-${MANUAL_BIT_PHONE}.`);
                 document.getElementById('provider-paywall-text').textContent = statusText;
                 return;
             }
@@ -1980,6 +2083,7 @@
             document.getElementById('provider-date-select').value = TODAY_DATE;
             document.getElementById('add-slot-date').value = TODAY_DATE;
             document.getElementById('block-date').value = TODAY_DATE;
+            syncBitQrDisplay();
             refreshProviderBusinessSelect();
             onCategoryFilterChange();
             updateUserPill();
