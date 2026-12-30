@@ -166,7 +166,7 @@
                     <div class="max-h-32 overflow-y-auto p-2.5 rounded-xl bg-white border border-amber-100 text-gray-700 leading-relaxed space-y-1.5">
                         <p>1. בעל/ת העסק מתחייב/ת לנהל זמינות תורים עדכנית ולכבד תורים שאושרו ללקוחות.</p>
                         <p>2. <strong>דמי מנוי חודשיים (40 ₪):</strong> החיוב חל על עסקים בלבד (הלקוחות אינן משלמות עמלה או דמי שימוש). <strong>החודש הראשון חינם</strong> מיום ההרשמה.</p>
-                        <p>3. בתום 30 ימי הניסיון תישלח התראה לעסק והאתר של העסק ייחסם עד להסדרת תשלום של 40 ₪ ב-Bit ואישור ההנהלה.</p>
+                        <p>3. בתום 30 ימי הניסיון תישלח התראה והאתר של העסק ייחסם עד לתשלום 40 ₪ ב-Bit (סריקת QR למיכל עזרן) ואישור ההנהלה.</p>
                         <p>4. מספר הבית המדויק ייחשף ללקוחה רק לאחר אישור התור.</p>
                     </div>
                     <label class="flex items-start gap-2 cursor-pointer font-bold text-gray-800">
@@ -328,14 +328,19 @@
 
             <div id="provider-subscription-banner" class="hidden rounded-2xl p-4 border text-xs font-bold"></div>
 
-            <!-- Paywall Card (Bit) -->
-            <div id="provider-paywall-card" class="hidden rounded-3xl p-6 border-2 border-rose-300 bg-rose-50/90 space-y-3 text-center">
+            <!-- Paywall Card (Bit QR) -->
+            <div id="provider-paywall-card" class="hidden rounded-3xl p-6 border-2 border-rose-300 bg-rose-50/90 space-y-4 text-center">
                 <div class="text-lg font-extrabold text-rose-900">🔒 העסק מושהה זמנית – נדרש חידוש מנוי (40 ₪/חודש)</div>
                 <p id="provider-paywall-text" class="text-xs text-rose-800 font-medium max-w-xl mx-auto"></p>
+
+                <div class="flex flex-col items-center gap-2">
+                    <button type="button" onclick="openLightbox(BIT_QR_IMAGE_URL)" class="p-3 bg-white rounded-3xl border border-rose-200 shadow-sm hover:scale-[1.02] transition">
+                        <img id="provider-bit-qr" src="./bit-qr.jpg" alt="קוד QR לתשלום ב-Bit למיכל עזרן" class="w-52 h-72 object-contain rounded-2xl">
+                    </button>
+                    <span class="text-[11px] text-gray-600 font-bold">סרקי ב-Bit והעבירי 40 ₪ (לחיצה על הברקוד להגדלה)</span>
+                </div>
+
                 <div class="flex flex-wrap justify-center gap-2 pt-1">
-                    <a id="provider-bit-link" href="#" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-extrabold">
-                        💳 לתשלום ב-Bit (40 ₪)
-                    </a>
                     <button type="button" onclick="markBusinessBitSent()" class="px-5 py-2.5 rounded-2xl bg-gray-900 hover:bg-gray-800 text-white text-sm font-extrabold">
                         📩 דיווחתי ששילמתי ב-Bit
                     </button>
@@ -459,7 +464,7 @@
         const MONTHLY_BUSINESS_FEE = 40;
         const TRIAL_DAYS = 30;
         const BILLING_CYCLE_DAYS = 30;
-        const BIT_PAYMENT_URL = 'https://www.bitpay.co.il/'; // החליפי לקישור התשלום שלכן ב-Bit
+        const BIT_QR_IMAGE_URL = './bit-qr.jpg';
         const ADMIN_PHONES = ['0586877411', '0584571914'];
         let adminUnlockedPhone = null;
         let selectedReviewRating = 5;
@@ -1138,7 +1143,7 @@
                 billingStatus: 'trial',
                 manualOverride: false,
                 termsAccepted: true,
-                termsVersion: 'v2.1-bit-40nis-monthly-1st-free',
+                termsVersion: 'v2.2-bit-qr-40nis-monthly-1st-free',
                 termsSignedName: signatureName,
                 termsSignedAt: now.toISOString(),
                 openSlots: {
@@ -1176,7 +1181,7 @@
             }
             appState.currentUser = syncedUser;
 
-            logGAEvent('business_registered', `${newBiz.name} (40₪/mo Bit, 1st month free, signed:${signatureName})`);
+            logGAEvent('business_registered', `${newBiz.name} (40₪/mo Bit QR, 1st month free, signed:${signatureName})`);
             saveState();
             updateUserPill();
             updateNavAccessStates();
@@ -1691,7 +1696,8 @@
             const sub = ensureBusinessSubscriptionMeta(biz);
             const isLocked = !isBusinessActiveForCustomers(biz);
 
-            document.getElementById('provider-bit-link').href = BIT_PAYMENT_URL;
+            const qrImg = document.getElementById('provider-bit-qr');
+            if (qrImg) qrImg.src = BIT_QR_IMAGE_URL;
 
             if (isLocked) {
                 banner.classList.add('hidden');
@@ -1700,8 +1706,8 @@
                 const statusText = biz.billingStatus === 'pending_verification'
                     ? 'הדיווח על תשלום ב-Bit התקבל וממתין לאישור הנהלת TORY.'
                     : (biz.billingStatus === 'suspended'
-                        ? 'העסק הושהה ידנית על ידי הנהלת TORY. להסדרה, בצעו תשלום ב-Bit או צרו קשר.'
-                        : `החודש החינמי הסתיים בתאריך ${formatFullDateHe(biz.trialEndsAt)}. כדי להחזיר את העסק לאוויר, יש להעביר ${MONTHLY_BUSINESS_FEE} ₪ ב-Bit.`);
+                        ? 'העסק הושהה ידנית על ידי הנהלת TORY. להסדרה, סרקי את הקוד והעבירי 40 ₪ ב-Bit.'
+                        : `החודש החינמי הסתיים בתאריך ${formatFullDateHe(biz.trialEndsAt)}. כדי להחזיר את העסק לאוויר, סרקי את הקוד והעבירי ${MONTHLY_BUSINESS_FEE} ₪ ב-Bit.`);
                 document.getElementById('provider-paywall-text').textContent = statusText;
                 return;
             }
