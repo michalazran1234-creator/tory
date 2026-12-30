@@ -328,7 +328,7 @@
 
             <div id="provider-subscription-banner" class="hidden rounded-2xl p-4 border text-xs font-bold"></div>
 
-            <!-- Paywall Card (Bit QR) -->
+            <!-- Paywall Card (Bit QR + Backup Link) -->
             <div id="provider-paywall-card" class="hidden rounded-3xl p-6 border-2 border-rose-300 bg-rose-50/90 space-y-4 text-center">
                 <div class="text-lg font-extrabold text-rose-900">🔒 העסק מושהה זמנית – נדרש חידוש מנוי (40 ₪/חודש)</div>
                 <p id="provider-paywall-text" class="text-xs text-rose-800 font-medium max-w-xl mx-auto"></p>
@@ -341,6 +341,9 @@
                 </div>
 
                 <div class="flex flex-wrap justify-center gap-2 pt-1">
+                    <a href="https://www.bitpay.co.il/" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-extrabold">
+                        💳 פתיחת אתר Bit
+                    </a>
                     <button type="button" onclick="markBusinessBitSent()" class="px-5 py-2.5 rounded-2xl bg-gray-900 hover:bg-gray-800 text-white text-sm font-extrabold">
                         📩 דיווחתי ששילמתי ב-Bit
                     </button>
@@ -637,7 +640,7 @@
         function isBusinessActiveForCustomers(biz) {
             const sub = ensureBusinessSubscriptionMeta(biz);
             if (biz.manualOverride) return true;
-            if (biz.billingStatus === 'suspended') return false;
+            if (biz.billingStatus === 'suspended' || biz.billingStatus === 'pending_verification') return false;
             if (!sub.isTrialExpired) return true;
             return biz.billingStatus === 'paid';
         }
@@ -1143,7 +1146,7 @@
                 billingStatus: 'trial',
                 manualOverride: false,
                 termsAccepted: true,
-                termsVersion: 'v2.2-bit-qr-40nis-monthly-1st-free',
+                termsVersion: 'v2.3-bit-qr-40nis-monthly-1st-free',
                 termsSignedName: signatureName,
                 termsSignedAt: now.toISOString(),
                 openSlots: {
@@ -1559,11 +1562,13 @@
             const biz = getMyBusinesses().find(b => b.id === bizId);
             if (!biz) return;
             biz.billingStatus = 'pending_verification';
+            biz.manualOverride = false;
             biz.bitReportedAt = new Date().toISOString();
             logGAEvent('business_bit_reported', biz.name);
             saveState();
             renderProviderDashboard();
-            alert('הדיווח נשלח להנהלה! הגישה לעסק תיפתח מיד לאחר אימות ואישור התשלום.');
+            applyFilters();
+            alert('הדיווח נשלח להנהלה. העסק יישאר מושהה עד לאישור התשלום בלוח הניהול.');
         }
 
         function saveBusinessHoursConfig(e) {
@@ -1704,7 +1709,7 @@
                 paywallCard.classList.remove('hidden');
                 activeContent.classList.add('hidden');
                 const statusText = biz.billingStatus === 'pending_verification'
-                    ? 'הדיווח על תשלום ב-Bit התקבל וממתין לאישור הנהלת TORY.'
+                    ? 'הדיווח על תשלום ב-Bit התקבל וממתין לאישור הנהלת TORY. העסק יישאר חסום עד לאישור.'
                     : (biz.billingStatus === 'suspended'
                         ? 'העסק הושהה ידנית על ידי הנהלת TORY. להסדרה, סרקי את הקוד והעבירי 40 ₪ ב-Bit.'
                         : `החודש החינמי הסתיים בתאריך ${formatFullDateHe(biz.trialEndsAt)}. כדי להחזיר את העסק לאוויר, סרקי את הקוד והעבירי ${MONTHLY_BUSINESS_FEE} ₪ ב-Bit.`);
