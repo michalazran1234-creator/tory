@@ -166,12 +166,12 @@
                     <div class="max-h-32 overflow-y-auto p-2.5 rounded-xl bg-white border border-amber-100 text-gray-700 leading-relaxed space-y-1.5">
                         <p>1. בעל/ת העסק מתחייב/ת לנהל זמינות תורים עדכנית ולכבד תורים שאושרו ללקוחות.</p>
                         <p>2. <strong>דמי מנוי חודשיים (40 ₪):</strong> החיוב חל על עסקים בלבד (הלקוחות אינן משלמות עמלה או דמי שימוש). <strong>החודש הראשון חינם</strong> מיום ההרשמה.</p>
-                        <p>3. בתום 30 ימי הניסיון תישלח התראה לעסק, ומאותו מועד יחל חיוב של 40 ₪ לחודש בהתאם לסיכום בלוח הניהול.</p>
+                        <p>3. בתום 30 ימי הניסיון תישלח התראה לעסק והאתר של העסק ייחסם עד להסדרת תשלום של 40 ₪ ב-Bit ואישור ההנהלה.</p>
                         <p>4. מספר הבית המדויק ייחשף ללקוחה רק לאחר אישור התור.</p>
                     </div>
                     <label class="flex items-start gap-2 cursor-pointer font-bold text-gray-800">
                         <input type="checkbox" id="reg-biz-terms-agree" required class="mt-0.5 rounded border-gray-300 text-brand-rose focus:ring-brand-rose">
-                        <span>קראתי ואני מסכים/ה לתקנון: חודש ראשון חינם, ולאחר מכן דמי מנוי של 40 ₪ לחודש.</span>
+                        <span>קראתי ואני מסכים/ה לתקנון: חודש ראשון חינם, ולאחר מכן דמי מנוי של 40 ₪ לחודש ב-Bit.</span>
                     </label>
                     <input type="text" id="reg-biz-signature" required placeholder="חתימה דיגיטלית (שם מלא של החותם/ת)" class="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs font-bold">
                 </div>
@@ -318,8 +318,6 @@
         </section>
 
         <section id="view-provider" class="hidden space-y-6">
-            <div id="provider-subscription-banner" class="hidden rounded-2xl p-4 border text-xs font-bold"></div>
-
             <div class="bg-white rounded-3xl p-6 border border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <h2 class="text-xl font-extrabold">דשבורד בעל/ת עסק</h2>
                 <div class="flex flex-wrap items-center gap-2">
@@ -327,93 +325,112 @@
                     <input type="date" id="provider-date-select" onchange="renderProviderDashboard()" class="rounded-xl border bg-gray-50 px-3 py-2 text-xs font-bold">
                 </div>
             </div>
-            <div id="provider-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
 
-            <!-- שעות פעילות ברירת מחדל -->
-            <div class="bg-white rounded-3xl p-6 border border-gray-200 space-y-3">
-                <h3 class="text-lg font-extrabold">🕒 שעות פעילות ברירת מחדל לעסק</h3>
-                <form onsubmit="saveBusinessHoursConfig(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
-                    <div>
-                        <label class="block text-[11px] font-bold text-gray-600 mb-1">שעת פתיחה</label>
-                        <input type="time" id="hours-start" value="09:00" class="w-full rounded-xl border bg-gray-50 px-3 py-2 text-sm font-bold">
+            <div id="provider-subscription-banner" class="hidden rounded-2xl p-4 border text-xs font-bold"></div>
+
+            <!-- Paywall Card (Bit) -->
+            <div id="provider-paywall-card" class="hidden rounded-3xl p-6 border-2 border-rose-300 bg-rose-50/90 space-y-3 text-center">
+                <div class="text-lg font-extrabold text-rose-900">🔒 העסק מושהה זמנית – נדרש חידוש מנוי (40 ₪/חודש)</div>
+                <p id="provider-paywall-text" class="text-xs text-rose-800 font-medium max-w-xl mx-auto"></p>
+                <div class="flex flex-wrap justify-center gap-2 pt-1">
+                    <a id="provider-bit-link" href="#" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-extrabold">
+                        💳 לתשלום ב-Bit (40 ₪)
+                    </a>
+                    <button type="button" onclick="markBusinessBitSent()" class="px-5 py-2.5 rounded-2xl bg-gray-900 hover:bg-gray-800 text-white text-sm font-extrabold">
+                        📩 דיווחתי ששילמתי ב-Bit
+                    </button>
+                </div>
+            </div>
+
+            <div id="provider-active-content" class="space-y-6">
+                <div id="provider-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+                <!-- שעות פעילות ברירת מחדל -->
+                <div class="bg-white rounded-3xl p-6 border border-gray-200 space-y-3">
+                    <h3 class="text-lg font-extrabold">🕒 שעות פעילות ברירת מחדל לעסק</h3>
+                    <form onsubmit="saveBusinessHoursConfig(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-600 mb-1">שעת פתיחה</label>
+                            <input type="time" id="hours-start" value="09:00" class="w-full rounded-xl border bg-gray-50 px-3 py-2 text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-600 mb-1">שעת סגירה</label>
+                            <input type="time" id="hours-end" value="18:00" class="w-full rounded-xl border bg-gray-50 px-3 py-2 text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-600 mb-1">מרווח תורים</label>
+                            <select id="hours-step" class="w-full rounded-xl border bg-gray-50 px-3 py-2 text-sm font-bold">
+                                <option value="30">30 דק'</option>
+                                <option value="60" selected>60 דק'</option>
+                                <option value="90">90 דק'</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="rounded-xl bg-brand-rose hover:bg-brand-roseDark text-white text-sm font-bold py-2.5">שמרי שעות פעילות</button>
+                    </form>
+                </div>
+
+                <div class="bg-white rounded-3xl p-6 border border-gray-200 space-y-3">
+                    <h3 class="text-lg font-extrabold">🖼️ תמונות העסק</h3>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="url" id="biz-photo-url" placeholder="הדבקי קישור לתמונה (https://...)" class="flex-1 rounded-xl border bg-gray-50 px-3 py-2 text-sm">
+                        <button type="button" onclick="addBusinessPhotoFromUrl()" class="px-4 py-2 rounded-xl bg-brand-rose hover:bg-brand-roseDark text-white text-xs font-bold whitespace-nowrap">➕ הוסף קישור</button>
+                        <label class="px-4 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold cursor-pointer whitespace-nowrap text-center">
+                            📁 העלאה מהמחשב
+                            <input type="file" accept="image/*" onchange="handleBusinessPhotoUpload(event)" class="hidden">
+                        </label>
                     </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-gray-600 mb-1">שעת סגירה</label>
-                        <input type="time" id="hours-end" value="18:00" class="w-full rounded-xl border bg-gray-50 px-3 py-2 text-sm font-bold">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-gray-600 mb-1">מרווח תורים</label>
-                        <select id="hours-step" class="w-full rounded-xl border bg-gray-50 px-3 py-2 text-sm font-bold">
+                    <div id="provider-photos-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+                </div>
+
+                <div class="bg-white rounded-3xl p-6 border border-amber-200">
+                    <h3 class="text-lg font-extrabold mb-3 text-amber-800">⏳ תורים ממתינים לאישור שלך</h3>
+                    <div id="provider-pending-list" class="space-y-2.5"></div>
+                </div>
+
+                <!-- ניהול יומן: הוספה וחסימה של שעות -->
+                <div class="bg-white rounded-3xl p-6 border border-gray-200 space-y-4">
+                    <h3 class="text-lg font-extrabold">📅 ניהול יומן: הוספה וחסימת שעות</h3>
+
+                    <form onsubmit="handleAddOpenSlot(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3.5 rounded-2xl bg-sky-50/60 border border-sky-200">
+                        <input type="date" id="add-slot-date" class="rounded-xl border bg-white px-3 py-2 text-xs font-bold">
+                        <input type="time" id="add-slot-time" value="11:00" class="rounded-xl border bg-white px-3 py-2 text-sm font-bold">
+                        <button type="submit" class="rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-sm font-bold py-2">➕ הוסיפי שעה פנויה</button>
+                    </form>
+
+                    <form onsubmit="handleBlockSlot(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2 p-3.5 rounded-2xl bg-rose-50/50 border border-rose-100">
+                        <input type="date" id="block-date" class="rounded-xl border bg-white px-3 py-2 text-xs font-bold">
+                        <input type="text" id="block-reason" placeholder="סיבה / תור פרטי" class="rounded-xl border bg-white px-3 py-2 text-xs">
+                        <input type="time" id="block-start-time" value="13:00" class="rounded-xl border bg-white px-3 py-2 text-sm">
+                        <select id="block-duration" class="rounded-xl border bg-white px-3 py-2 text-sm">
                             <option value="30">30 דק'</option>
                             <option value="60" selected>60 דק'</option>
                             <option value="90">90 דק'</option>
                         </select>
+                        <button type="submit" class="rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-sm font-bold py-2">⛔ חסמי שעה</button>
+                    </form>
+
+                    <div class="space-y-1.5">
+                        <div class="text-xs font-extrabold text-gray-700">שעות פתוחות ליום הנבחר:</div>
+                        <div id="provider-open-slots" class="flex flex-wrap gap-2"></div>
                     </div>
-                    <button type="submit" class="rounded-xl bg-brand-rose hover:bg-brand-roseDark text-white text-sm font-bold py-2.5">שמרי שעות פעילות</button>
-                </form>
-            </div>
 
-            <div class="bg-white rounded-3xl p-6 border border-gray-200 space-y-3">
-                <h3 class="text-lg font-extrabold">🖼️ תמונות העסק</h3>
-                <div class="flex flex-col sm:flex-row gap-2">
-                    <input type="url" id="biz-photo-url" placeholder="הדבקי קישור לתמונה (https://...)" class="flex-1 rounded-xl border bg-gray-50 px-3 py-2 text-sm">
-                    <button type="button" onclick="addBusinessPhotoFromUrl()" class="px-4 py-2 rounded-xl bg-brand-rose hover:bg-brand-roseDark text-white text-xs font-bold whitespace-nowrap">➕ הוסף קישור</button>
-                    <label class="px-4 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold cursor-pointer whitespace-nowrap text-center">
-                        📁 העלאה מהמחשב
-                        <input type="file" accept="image/*" onchange="handleBusinessPhotoUpload(event)" class="hidden">
-                    </label>
-                </div>
-                <div id="provider-photos-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
-            </div>
-
-            <div class="bg-white rounded-3xl p-6 border border-amber-200">
-                <h3 class="text-lg font-extrabold mb-3 text-amber-800">⏳ תורים ממתינים לאישור שלך</h3>
-                <div id="provider-pending-list" class="space-y-2.5"></div>
-            </div>
-
-            <!-- ניהול יומן: הוספה וחסימה של שעות -->
-            <div class="bg-white rounded-3xl p-6 border border-gray-200 space-y-4">
-                <h3 class="text-lg font-extrabold">📅 ניהול יומן: הוספה וחסימת שעות</h3>
-
-                <form onsubmit="handleAddOpenSlot(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3.5 rounded-2xl bg-sky-50/60 border border-sky-200">
-                    <input type="date" id="add-slot-date" class="rounded-xl border bg-white px-3 py-2 text-xs font-bold">
-                    <input type="time" id="add-slot-time" value="11:00" class="rounded-xl border bg-white px-3 py-2 text-sm font-bold">
-                    <button type="submit" class="rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-sm font-bold py-2">➕ הוסיפי שעה פנויה</button>
-                </form>
-
-                <form onsubmit="handleBlockSlot(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2 p-3.5 rounded-2xl bg-rose-50/50 border border-rose-100">
-                    <input type="date" id="block-date" class="rounded-xl border bg-white px-3 py-2 text-xs font-bold">
-                    <input type="text" id="block-reason" placeholder="סיבה / תור פרטי" class="rounded-xl border bg-white px-3 py-2 text-xs">
-                    <input type="time" id="block-start-time" value="13:00" class="rounded-xl border bg-white px-3 py-2 text-sm">
-                    <select id="block-duration" class="rounded-xl border bg-white px-3 py-2 text-sm">
-                        <option value="30">30 דק'</option>
-                        <option value="60" selected>60 דק'</option>
-                        <option value="90">90 דק'</option>
-                    </select>
-                    <button type="submit" class="rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-sm font-bold py-2">⛔ חסמי שעה</button>
-                </form>
-
-                <div class="space-y-1.5">
-                    <div class="text-xs font-extrabold text-gray-700">שעות פתוחות ליום הנבחר:</div>
-                    <div id="provider-open-slots" class="flex flex-wrap gap-2"></div>
+                    <div id="provider-timeline" class="mt-2 space-y-2.5"></div>
                 </div>
 
-                <div id="provider-timeline" class="mt-2 space-y-2.5"></div>
-            </div>
-
-            <div class="bg-white rounded-3xl p-6 border border-gray-200">
-                <div class="flex items-center justify-between mb-3">
-                    <h3 class="text-lg font-extrabold">💬 צ'אט מלקוחות</h3>
-                    <span id="provider-chat-badge" class="text-xs font-bold text-brand-rose">0 הודעות</span>
+                <div class="bg-white rounded-3xl p-6 border border-gray-200">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-lg font-extrabold">💬 צ'אט מלקוחות</h3>
+                        <span id="provider-chat-badge" class="text-xs font-bold text-brand-rose">0 הודעות</span>
+                    </div>
+                    <div id="provider-chat-panel" class="space-y-2"></div>
                 </div>
-                <div id="provider-chat-panel" class="space-y-2"></div>
             </div>
         </section>
 
         <section id="view-admin" class="hidden space-y-6">
             <div id="admin-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
             <div class="bg-white rounded-3xl p-6 border border-gray-200">
-                <h3 class="text-lg font-extrabold mb-3">💳 מעקב מנוי חודשי (40 ₪ לעסק • חודש ראשון חינם) והתראות</h3>
+                <h3 class="text-lg font-extrabold mb-3">💳 מעקב מנוי חודשי ב-Bit (40 ₪ לעסק • חודש ראשון חינם) והרשאות</h3>
                 <div id="admin-subscriptions-list" class="divide-y divide-gray-100 text-xs"></div>
             </div>
             <div class="bg-white rounded-3xl p-6 border border-gray-200">
@@ -441,6 +458,8 @@
     <script>
         const MONTHLY_BUSINESS_FEE = 40;
         const TRIAL_DAYS = 30;
+        const BILLING_CYCLE_DAYS = 30;
+        const BIT_PAYMENT_URL = 'https://www.bitpay.co.il/'; // החליפי לקישור התשלום שלכן ב-Bit
         const ADMIN_PHONES = ['0586877411', '0584571914'];
         let adminUnlockedPhone = null;
         let selectedReviewRating = 5;
@@ -608,6 +627,14 @@
                 isTrialExpired,
                 daysLeft: Math.max(0, Math.ceil((new Date(biz.trialEndsAt).getTime() - Date.now()) / (24 * 60 * 60 * 1000)))
             };
+        }
+
+        function isBusinessActiveForCustomers(biz) {
+            const sub = ensureBusinessSubscriptionMeta(biz);
+            if (biz.manualOverride) return true;
+            if (biz.billingStatus === 'suspended') return false;
+            if (!sub.isTrialExpired) return true;
+            return biz.billingStatus === 'paid';
         }
 
         function getSlotsForDay(biz, date) {
@@ -1109,8 +1136,9 @@
                 billingStartsAt: trialEndsAt,
                 monthlyFee: MONTHLY_BUSINESS_FEE,
                 billingStatus: 'trial',
+                manualOverride: false,
                 termsAccepted: true,
-                termsVersion: 'v2.0-40nis-monthly-1st-free',
+                termsVersion: 'v2.1-bit-40nis-monthly-1st-free',
                 termsSignedName: signatureName,
                 termsSignedAt: now.toISOString(),
                 openSlots: {
@@ -1148,14 +1176,14 @@
             }
             appState.currentUser = syncedUser;
 
-            logGAEvent('business_registered', `${newBiz.name} (40₪/mo, 1st month free, signed:${signatureName})`);
+            logGAEvent('business_registered', `${newBiz.name} (40₪/mo Bit, 1st month free, signed:${signatureName})`);
             saveState();
             updateUserPill();
             updateNavAccessStates();
             refreshProviderBusinessSelect();
             closeOnboardingModal();
             switchView('provider', true);
-            alert(`העסק "${newBiz.name}" נרשם עם חודש ראשון חינם (40 ₪/חודש לאחר מכן). התקנון נחתם ע"י ${signatureName}.`);
+            alert(`העסק "${newBiz.name}" נרשם עם חודש ראשון חינם (40 ₪/חודש ב-Bit לאחר מכן). התקנון נחתם ע"י ${signatureName}.`);
         }
 
         function updateUserPill() {
@@ -1214,6 +1242,7 @@
             const daysWindow = get3DaysFrom(startDate);
 
             const matches = appState.businesses.filter(b => {
+                if (!isBusinessActiveForCustomers(b)) return false;
                 const catOk = cat === 'all' || b.category === cat;
                 const srvOk = srv === 'all' || b.services.some(s => s.name === srv);
                 const nbOk = nb === 'all' || b.neighborhood === nb;
@@ -1268,7 +1297,7 @@
             if (!appState.currentUser?.phoneKey) return openOnboardingModal('login');
             activeBookingBizId = bizId;
             const biz = appState.businesses.find(b => b.id === bizId);
-            if (!biz) return;
+            if (!biz || !isBusinessActiveForCustomers(biz)) return;
 
             document.getElementById('modal-biz-badges').innerHTML = `
                 <span class="text-xs font-bold text-brand-rose bg-brand-roseLight px-2.5 py-0.5 rounded-lg">${escapeHtml(biz.category)}</span>
@@ -1520,6 +1549,18 @@
                 : '<option value="">אין עסקים רשומים לטלפון שלך</option>';
         }
 
+        function markBusinessBitSent() {
+            const bizId = document.getElementById('provider-business-select').value;
+            const biz = getMyBusinesses().find(b => b.id === bizId);
+            if (!biz) return;
+            biz.billingStatus = 'pending_verification';
+            biz.bitReportedAt = new Date().toISOString();
+            logGAEvent('business_bit_reported', biz.name);
+            saveState();
+            renderProviderDashboard();
+            alert('הדיווח נשלח להנהלה! הגישה לעסק תיפתח מיד לאחר אימות ואישור התשלום.');
+        }
+
         function saveBusinessHoursConfig(e) {
             e.preventDefault();
             const bizId = document.getElementById('provider-business-select').value;
@@ -1630,8 +1671,13 @@
             const selectedDate = document.getElementById('provider-date-select').value || TODAY_DATE;
             const biz = getMyBusinesses().find(b => b.id === bizId);
             const banner = document.getElementById('provider-subscription-banner');
+            const paywallCard = document.getElementById('provider-paywall-card');
+            const activeContent = document.getElementById('provider-active-content');
+
             if (!biz) {
                 banner.classList.add('hidden');
+                paywallCard.classList.add('hidden');
+                activeContent.classList.remove('hidden');
                 document.getElementById('provider-kpis').innerHTML = '';
                 document.getElementById('provider-photos-grid').innerHTML = '';
                 document.getElementById('provider-open-slots').innerHTML = '';
@@ -1643,16 +1689,35 @@
             }
 
             const sub = ensureBusinessSubscriptionMeta(biz);
+            const isLocked = !isBusinessActiveForCustomers(biz);
+
+            document.getElementById('provider-bit-link').href = BIT_PAYMENT_URL;
+
+            if (isLocked) {
+                banner.classList.add('hidden');
+                paywallCard.classList.remove('hidden');
+                activeContent.classList.add('hidden');
+                const statusText = biz.billingStatus === 'pending_verification'
+                    ? 'הדיווח על תשלום ב-Bit התקבל וממתין לאישור הנהלת TORY.'
+                    : (biz.billingStatus === 'suspended'
+                        ? 'העסק הושהה ידנית על ידי הנהלת TORY. להסדרה, בצעו תשלום ב-Bit או צרו קשר.'
+                        : `החודש החינמי הסתיים בתאריך ${formatFullDateHe(biz.trialEndsAt)}. כדי להחזיר את העסק לאוויר, יש להעביר ${MONTHLY_BUSINESS_FEE} ₪ ב-Bit.`);
+                document.getElementById('provider-paywall-text').textContent = statusText;
+                return;
+            }
+
+            paywallCard.classList.add('hidden');
+            activeContent.classList.remove('hidden');
             banner.classList.remove('hidden');
-            if (biz.billingStatus === 'paid') {
+            if (biz.manualOverride) {
+                banner.className = 'rounded-2xl p-4 border border-sky-200 bg-sky-50 text-sky-900 text-xs font-bold';
+                banner.textContent = '🔓 העסק מאושר לפעילות באישור ידני של הנהלת TORY.';
+            } else if (biz.billingStatus === 'paid') {
                 banner.className = 'rounded-2xl p-4 border border-emerald-200 bg-emerald-50 text-emerald-900 text-xs font-bold';
-                banner.textContent = `✅ המנוי החודשי (${MONTHLY_BUSINESS_FEE} ₪) מסודר ושולם. תוקף הבא: ${formatFullDateHe(biz.trialEndsAt)}.`;
-            } else if (sub.isTrialExpired) {
-                banner.className = 'rounded-2xl p-4 border border-rose-300 bg-rose-50 text-rose-900 text-xs font-bold';
-                banner.textContent = `🔔 התראה: הסתיים חודש הניסיון החינמי (${formatFullDateHe(biz.trialEndsAt)}). יש להסדיר דמי מנוי חודשיים בסך ${MONTHLY_BUSINESS_FEE} ₪.`;
+                banner.textContent = `✅ המנוי החודשי (${MONTHLY_BUSINESS_FEE} ₪) מסודר ושולם. תאריך חידוש הבא: ${formatFullDateHe(biz.trialEndsAt)}.`;
             } else {
                 banner.className = 'rounded-2xl p-4 border border-amber-200 bg-amber-50 text-amber-900 text-xs font-bold';
-                banner.textContent = `🎁 חודש ראשון חינם (נותרו ${sub.daysLeft} ימים עד ${formatFullDateHe(biz.trialEndsAt)}). לאחר מכן: ${MONTHLY_BUSINESS_FEE} ₪ לחודש.`;
+                banner.textContent = `🎁 חודש ראשון חינם (נותרו ${sub.daysLeft} ימים עד ${formatFullDateHe(biz.trialEndsAt)}). לאחר מכן: ${MONTHLY_BUSINESS_FEE} ₪ לחודש ב-Bit.`;
             }
 
             const cfg = biz.hoursConfig || { start: '09:00', end: '18:00', step: 60 };
@@ -1688,7 +1753,7 @@
             document.getElementById('provider-kpis').innerHTML = `
                 <div class="bg-white p-4 rounded-2xl border"><div class="text-xs text-gray-500">תורים מאושרים</div><div class="text-2xl font-extrabold">${confirmed.length}</div></div>
                 <div class="bg-white p-4 rounded-2xl border"><div class="text-xs text-gray-500">הכנסה יומית</div><div class="text-2xl font-extrabold text-emerald-600">${revenue} ₪</div></div>
-                <div class="bg-white p-4 rounded-2xl border"><div class="text-xs text-gray-500">מנוי חודשי לעסק</div><div class="text-2xl font-extrabold text-amber-600">${biz.billingStatus === 'paid' ? 'שולם' : (sub.isTrialExpired ? `${MONTHLY_BUSINESS_FEE} ₪` : 'חינם')}</div></div>
+                <div class="bg-white p-4 rounded-2xl border"><div class="text-xs text-gray-500">מנוי חודשי (Bit)</div><div class="text-2xl font-extrabold text-amber-600">${biz.manualOverride ? 'מאושר' : (biz.billingStatus === 'paid' ? 'שולם' : 'חינם')}</div></div>
                 <div class="bg-white p-4 rounded-2xl border"><div class="text-xs text-gray-500">שעות פתוחות</div><div class="text-2xl font-extrabold text-brand-rose">${openSlots.length}</div></div>
             `;
 
@@ -1737,14 +1802,41 @@
             applyFilters();
         }
 
-        function toggleBusinessBillingPaid(bizId) {
+        function approveBusinessBilling(bizId) {
             const biz = appState.businesses.find(b => b.id === bizId);
             if (!biz) return;
-            biz.billingStatus = biz.billingStatus === 'paid' ? 'pending_payment' : 'paid';
-            biz.billingPaidAt = biz.billingStatus === 'paid' ? new Date().toISOString() : null;
-            logGAEvent('business_billing_toggled', `${biz.name} -> ${biz.billingStatus}`);
+            const now = new Date();
+            const nextCycle = new Date(now.getTime() + BILLING_CYCLE_DAYS * 24 * 60 * 60 * 1000);
+            biz.billingStatus = 'paid';
+            biz.manualOverride = false;
+            biz.billingPaidAt = now.toISOString();
+            biz.trialEndsAt = nextCycle.toISOString();
+            biz.billingStartsAt = nextCycle.toISOString();
+            logGAEvent('business_billing_approved', biz.name);
             saveState();
             renderAdminDashboard();
+            applyFilters();
+        }
+
+        function toggleManualOverride(bizId) {
+            const biz = appState.businesses.find(b => b.id === bizId);
+            if (!biz) return;
+            biz.manualOverride = !biz.manualOverride;
+            logGAEvent('business_manual_override', `${biz.name} -> ${biz.manualOverride}`);
+            saveState();
+            renderAdminDashboard();
+            applyFilters();
+        }
+
+        function suspendBusinessBilling(bizId) {
+            const biz = appState.businesses.find(b => b.id === bizId);
+            if (!biz) return;
+            biz.billingStatus = 'suspended';
+            biz.manualOverride = false;
+            logGAEvent('business_suspended', biz.name);
+            saveState();
+            renderAdminDashboard();
+            applyFilters();
         }
 
         function handleBlockSlot(e) {
@@ -1787,13 +1879,13 @@
 
             const bizSubs = appState.businesses.map(b => {
                 const sub = ensureBusinessSubscriptionMeta(b);
-                const due = b.billingStatus !== 'paid' && sub.isTrialExpired;
-                return { biz: b, sub, due };
+                const active = isBusinessActiveForCustomers(b);
+                return { biz: b, sub, active };
             });
 
-            const dueCount = bizSubs.filter(x => x.due).length;
+            const blockedCount = bizSubs.filter(x => !x.active).length;
             const paidCount = bizSubs.filter(x => x.biz.billingStatus === 'paid').length;
-            const expectedMonthly = bizSubs.filter(x => x.due || x.biz.billingStatus === 'paid').length * MONTHLY_BUSINESS_FEE;
+            const expectedMonthly = bizSubs.filter(x => x.biz.billingStatus === 'paid' || x.sub.isTrialExpired).length * MONTHLY_BUSINESS_FEE;
 
             const femaleUsers = appState.users.filter(u => u.gender !== 'male').length;
             const maleUsers = appState.users.filter(u => u.gender === 'male').length;
@@ -1801,25 +1893,38 @@
                 <div class="bg-white p-5 rounded-2xl border"><div class="text-xs text-gray-500">עסקים רשומים</div><div class="text-2xl font-extrabold">${appState.businesses.length}</div></div>
                 <div class="bg-white p-5 rounded-2xl border"><div class="text-xs text-gray-500">משתמשים (👩 ${femaleUsers} / 👨 ${maleUsers})</div><div class="text-2xl font-extrabold">${appState.users.length}</div></div>
                 <div class="bg-white p-5 rounded-2xl border"><div class="text-xs text-gray-500">מחזור תורים (ללא עמלת לקוח)</div><div class="text-2xl font-extrabold text-emerald-600">${gmv} ₪</div></div>
-                <div class="bg-white p-5 rounded-2xl border"><div class="text-xs text-gray-500">מנויי עסקים (40₪ • התראות: ${dueCount} • שולם: ${paidCount})</div><div class="text-2xl font-extrabold text-amber-600">${expectedMonthly} ₪</div></div>
+                <div class="bg-white p-5 rounded-2xl border"><div class="text-xs text-gray-500">מנויי Bit (חסומים: ${blockedCount} • שולם: ${paidCount})</div><div class="text-2xl font-extrabold text-amber-600">${expectedMonthly} ₪</div></div>
             `;
 
             document.getElementById('admin-subscriptions-list').innerHTML = bizSubs.length
-                ? bizSubs.map(({ biz, sub, due }) => {
-                    const statusBadge = biz.billingStatus === 'paid'
-                        ? '<span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 font-bold">✅ שולם (40 ₪)</span>'
-                        : (due
-                            ? '<span class="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-800 font-bold">🔔 נשלחה התראה – לחיוב 40 ₪</span>'
-                            : `<span class="px-2 py-0.5 rounded-lg bg-sky-100 text-sky-800 font-bold">🎁 חודש חינם (${sub.daysLeft} ימים)</span>`);
+                ? bizSubs.map(({ biz, sub, active }) => {
+                    let statusBadge = '';
+                    if (biz.manualOverride) {
+                        statusBadge = '<span class="px-2 py-0.5 rounded-lg bg-sky-100 text-sky-800 font-bold">🔓 אישור ידני פעיל</span>';
+                    } else if (biz.billingStatus === 'suspended') {
+                        statusBadge = '<span class="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-800 font-bold">🔒 מושהה ידנית</span>';
+                    } else if (biz.billingStatus === 'pending_verification') {
+                        statusBadge = '<span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 font-bold">📩 דיווח על תשלום Bit (ממתין לאישור)</span>';
+                    } else if (biz.billingStatus === 'paid' && active) {
+                        statusBadge = '<span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 font-bold">✅ שולם ופעיל</span>';
+                    } else if (sub.isTrialExpired) {
+                        statusBadge = '<span class="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-800 font-bold">🔒 חסום – נדרש תשלום 40 ₪ ב-Bit</span>';
+                    } else {
+                        statusBadge = `<span class="px-2 py-0.5 rounded-lg bg-sky-100 text-sky-800 font-bold">🎁 חודש חינם (${sub.daysLeft} ימים)</span>`;
+                    }
                     return `
                         <div class="py-3 flex flex-wrap items-center justify-between gap-2">
                             <div class="space-y-0.5">
-                                <div><strong>${escapeHtml(biz.name)}</strong> • הרשמה: <strong>${formatFullDateHe(biz.createdAt)}</strong> • סיום חודש חינם: <strong>${formatFullDateHe(biz.trialEndsAt)}</strong></div>
+                                <div><strong>${escapeHtml(biz.name)}</strong> • הרשמה: <strong>${formatFullDateHe(biz.createdAt)}</strong> • סיום מחזור/חינם: <strong>${formatFullDateHe(biz.trialEndsAt)}</strong></div>
                                 <div class="text-gray-500">${statusBadge} • חתימה: ${biz.termsAccepted ? escapeHtml(biz.termsSignedName || 'כן') : 'לא חתום'}</div>
                             </div>
-                            <button type="button" onclick="toggleBusinessBillingPaid('${biz.id}')" class="px-3 py-1.5 rounded-lg font-bold ${biz.billingStatus === 'paid' ? 'bg-gray-100 text-gray-700' : 'bg-amber-500 text-white hover:bg-amber-600'}">
-                                ${biz.billingStatus === 'paid' ? 'בטל סימון שולם' : 'סמני שולם 40 ₪'}
-                            </button>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button type="button" onclick="approveBusinessBilling('${biz.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">✅ אשר תשלום (40 ₪)</button>
+                                <button type="button" onclick="toggleManualOverride('${biz.id}')" class="px-3 py-1.5 rounded-lg ${biz.manualOverride ? 'bg-gray-200 text-gray-800' : 'bg-sky-100 text-sky-800 hover:bg-sky-200'} font-bold">
+                                    ${biz.manualOverride ? 'בטל אישור ידני' : '🔓 אישור ידני'}
+                                </button>
+                                <button type="button" onclick="suspendBusinessBilling('${biz.id}')" class="px-3 py-1.5 rounded-lg bg-rose-100 text-rose-800 hover:bg-rose-200 font-bold">🔒 השהה</button>
+                            </div>
                         </div>`;
                 }).join('')
                 : '<p class="text-gray-500 py-2">אין עסקים רשומים עדיין.</p>';
@@ -1834,11 +1939,11 @@
 
             document.getElementById('admin-businesses-list').innerHTML = appState.businesses.length
                 ? appState.businesses.map(b => {
-                    const sub = ensureBusinessSubscriptionMeta(b);
+                    const active = isBusinessActiveForCustomers(b);
                     return `
                         <div class="py-2 flex flex-wrap justify-between gap-2">
                             <span><strong>${genderIcon(b.ownerGender)} ${escapeHtml(b.name)}</strong> • ${escapeHtml(b.category)}</span>
-                            <span class="text-gray-500">${escapeHtml(b.neighborhood)}, רח' ${escapeHtml(b.street)} • נרשם: ${formatFullDateHe(b.createdAt)} • סיום חינם: ${formatFullDateHe(b.trialEndsAt)} • ${sub.isTrialExpired ? 'חיוב פעיל' : 'חודש חינם'}</span>
+                            <span class="text-gray-500">${escapeHtml(b.neighborhood)}, רח' ${escapeHtml(b.street)} • נרשם: ${formatFullDateHe(b.createdAt)} • ${active ? 'פעיל באתר' : 'חסום'}</span>
                         </div>`;
                 }).join('')
                 : '<p class="text-gray-500 py-2">עדיין לא נרשמו עסקים.</p>';
