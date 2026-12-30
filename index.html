@@ -137,22 +137,46 @@
                     <input type="number" id="reg-biz-price" required min="20" placeholder="מחיר (₪)" class="w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm">
                 </div>
 
-                <!-- תקנון ואישור העברת עמלה חודשית -->
+                <!-- שעות פעילות ברירת מחדל -->
+                <div class="p-3 rounded-2xl bg-sky-50/70 border border-sky-200 space-y-2 text-xs">
+                    <div class="font-extrabold text-gray-900">🕒 שעות פעילות ברירת מחדל (ניתן לשנות תמיד ביומן)</div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-700 mb-1">התחלה</label>
+                            <input type="time" id="reg-biz-open-start" value="09:00" class="w-full rounded-xl border bg-white px-2.5 py-1.5 text-xs font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-700 mb-1">סיום</label>
+                            <input type="time" id="reg-biz-open-end" value="18:00" class="w-full rounded-xl border bg-white px-2.5 py-1.5 text-xs font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-700 mb-1">מרווח</label>
+                            <select id="reg-biz-slot-step" class="w-full rounded-xl border bg-white px-2 py-1.5 text-xs font-bold">
+                                <option value="30">30 דק'</option>
+                                <option value="60" selected>60 דק'</option>
+                                <option value="90">90 דק'</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- תקנון ואישור מנוי חודשי (40 ₪, חודש ראשון חינם) -->
                 <div class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2.5 text-xs">
-                    <div class="font-extrabold text-gray-900">📜 תקנון שותפות והעברת עמלות (TORY מעלה אדומים)</div>
-                    <div class="max-h-28 overflow-y-auto p-2.5 rounded-xl bg-white border border-amber-100 text-gray-700 leading-relaxed space-y-1.5">
+                    <div class="font-extrabold text-gray-900">📜 תקנון שותפות ומנוי חודשי (TORY מעלה אדומים)</div>
+                    <div class="max-h-32 overflow-y-auto p-2.5 rounded-xl bg-white border border-amber-100 text-gray-700 leading-relaxed space-y-1.5">
                         <p>1. בעל/ת העסק מתחייב/ת לנהל זמינות תורים עדכנית ולכבד תורים שאושרו ללקוחות.</p>
-                        <p>2. <strong>העברת עמלה חודשית (5%):</strong> אחת לחודש יש להעביר למערכת TORY עמלה בשיעור של 5% מסך התורים המאושרים שבוצעו דרך הפלטפורמה, בהתאם לסיכום החודשי שמוצג בלוח הניהול.</p>
-                        <p>3. פרטים מדויקים של מספר הבית ייחשפו ללקוחה רק לאחר אישור התור.</p>
+                        <p>2. <strong>דמי מנוי חודשיים (40 ₪):</strong> החיוב חל על עסקים בלבד (הלקוחות אינן משלמות עמלה או דמי שימוש). <strong>החודש הראשון חינם</strong> מיום ההרשמה.</p>
+                        <p>3. בתום 30 ימי הניסיון תישלח התראה לעסק, ומאותו מועד יחל חיוב של 40 ₪ לחודש בהתאם לסיכום בלוח הניהול.</p>
+                        <p>4. מספר הבית המדויק ייחשף ללקוחה רק לאחר אישור התור.</p>
                     </div>
                     <label class="flex items-start gap-2 cursor-pointer font-bold text-gray-800">
                         <input type="checkbox" id="reg-biz-terms-agree" required class="mt-0.5 rounded border-gray-300 text-brand-rose focus:ring-brand-rose">
-                        <span>קראתי ואני מסכים/ה לתקנון, כולל התחייבות להעביר מדי חודש את העמלה (5%) על התורים המאושרים.</span>
+                        <span>קראתי ואני מסכים/ה לתקנון: חודש ראשון חינם, ולאחר מכן דמי מנוי של 40 ₪ לחודש.</span>
                     </label>
                     <input type="text" id="reg-biz-signature" required placeholder="חתימה דיגיטלית (שם מלא של החותם/ת)" class="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs font-bold">
                 </div>
 
-                <button type="submit" class="w-full py-3 rounded-2xl bg-gray-900 text-white font-extrabold text-sm">חתימה ורישום עסק למערכת ←</button>
+                <button type="submit" class="w-full py-3 rounded-2xl bg-gray-900 text-white font-extrabold text-sm">חתימה ורישום עסק (חודש ראשון חינם) ←</button>
             </form>
         </div>
     </div>
@@ -294,6 +318,8 @@
         </section>
 
         <section id="view-provider" class="hidden space-y-6">
+            <div id="provider-subscription-banner" class="hidden rounded-2xl p-4 border text-xs font-bold"></div>
+
             <div class="bg-white rounded-3xl p-6 border border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <h2 class="text-xl font-extrabold">דשבורד בעל/ת עסק</h2>
                 <div class="flex flex-wrap items-center gap-2">
@@ -302,6 +328,30 @@
                 </div>
             </div>
             <div id="provider-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+            <!-- שעות פעילות ברירת מחדל -->
+            <div class="bg-white rounded-3xl p-6 border border-gray-200 space-y-3">
+                <h3 class="text-lg font-extrabold">🕒 שעות פעילות ברירת מחדל לעסק</h3>
+                <form onsubmit="saveBusinessHoursConfig(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-600 mb-1">שעת פתיחה</label>
+                        <input type="time" id="hours-start" value="09:00" class="w-full rounded-xl border bg-gray-50 px-3 py-2 text-sm font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-600 mb-1">שעת סגירה</label>
+                        <input type="time" id="hours-end" value="18:00" class="w-full rounded-xl border bg-gray-50 px-3 py-2 text-sm font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-600 mb-1">מרווח תורים</label>
+                        <select id="hours-step" class="w-full rounded-xl border bg-gray-50 px-3 py-2 text-sm font-bold">
+                            <option value="30">30 דק'</option>
+                            <option value="60" selected>60 דק'</option>
+                            <option value="90">90 דק'</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="rounded-xl bg-brand-rose hover:bg-brand-roseDark text-white text-sm font-bold py-2.5">שמרי שעות פעילות</button>
+                </form>
+            </div>
 
             <div class="bg-white rounded-3xl p-6 border border-gray-200 space-y-3">
                 <h3 class="text-lg font-extrabold">🖼️ תמונות העסק</h3>
@@ -321,19 +371,34 @@
                 <div id="provider-pending-list" class="space-y-2.5"></div>
             </div>
 
-            <div class="bg-white rounded-3xl p-6 border border-gray-200">
-                <h3 class="text-lg font-extrabold mb-3">⛔ חסימת שעה ידנית ביומן</h3>
-                <form onsubmit="handleBlockSlot(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2">
-                    <input type="text" id="block-reason" placeholder="סיבה / תור פרטי" class="rounded-xl border bg-gray-50 px-3 py-2 text-xs">
-                    <input type="time" id="block-start-time" value="13:00" class="rounded-xl border bg-gray-50 px-3 py-2 text-sm">
-                    <select id="block-duration" class="rounded-xl border bg-gray-50 px-3 py-2 text-sm">
+            <!-- ניהול יומן: הוספה וחסימה של שעות -->
+            <div class="bg-white rounded-3xl p-6 border border-gray-200 space-y-4">
+                <h3 class="text-lg font-extrabold">📅 ניהול יומן: הוספה וחסימת שעות</h3>
+
+                <form onsubmit="handleAddOpenSlot(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3.5 rounded-2xl bg-sky-50/60 border border-sky-200">
+                    <input type="date" id="add-slot-date" class="rounded-xl border bg-white px-3 py-2 text-xs font-bold">
+                    <input type="time" id="add-slot-time" value="11:00" class="rounded-xl border bg-white px-3 py-2 text-sm font-bold">
+                    <button type="submit" class="rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-sm font-bold py-2">➕ הוסיפי שעה פנויה</button>
+                </form>
+
+                <form onsubmit="handleBlockSlot(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2 p-3.5 rounded-2xl bg-rose-50/50 border border-rose-100">
+                    <input type="date" id="block-date" class="rounded-xl border bg-white px-3 py-2 text-xs font-bold">
+                    <input type="text" id="block-reason" placeholder="סיבה / תור פרטי" class="rounded-xl border bg-white px-3 py-2 text-xs">
+                    <input type="time" id="block-start-time" value="13:00" class="rounded-xl border bg-white px-3 py-2 text-sm">
+                    <select id="block-duration" class="rounded-xl border bg-white px-3 py-2 text-sm">
                         <option value="30">30 דק'</option>
                         <option value="60" selected>60 דק'</option>
                         <option value="90">90 דק'</option>
                     </select>
-                    <button type="submit" class="rounded-xl bg-gray-900 text-white text-sm font-bold py-2">חסמי שעה</button>
+                    <button type="submit" class="rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-sm font-bold py-2">⛔ חסמי שעה</button>
                 </form>
-                <div id="provider-timeline" class="mt-4 space-y-2.5"></div>
+
+                <div class="space-y-1.5">
+                    <div class="text-xs font-extrabold text-gray-700">שעות פתוחות ליום הנבחר:</div>
+                    <div id="provider-open-slots" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <div id="provider-timeline" class="mt-2 space-y-2.5"></div>
             </div>
 
             <div class="bg-white rounded-3xl p-6 border border-gray-200">
@@ -348,8 +413,8 @@
         <section id="view-admin" class="hidden space-y-6">
             <div id="admin-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
             <div class="bg-white rounded-3xl p-6 border border-gray-200">
-                <h3 class="text-lg font-extrabold mb-3">💰 מעקב גביית עמלות (5%) לפי תור מאושר</h3>
-                <div id="admin-commissions-list" class="divide-y divide-gray-100 text-xs"></div>
+                <h3 class="text-lg font-extrabold mb-3">💳 מעקב מנוי חודשי (40 ₪ לעסק • חודש ראשון חינם) והתראות</h3>
+                <div id="admin-subscriptions-list" class="divide-y divide-gray-100 text-xs"></div>
             </div>
             <div class="bg-white rounded-3xl p-6 border border-gray-200">
                 <h3 class="text-lg font-extrabold mb-3">👥 משתמשים רשומים ותפקידים (לקוח / עסק / שניהם)</h3>
@@ -374,6 +439,8 @@
     </footer>
 
     <script>
+        const MONTHLY_BUSINESS_FEE = 40;
+        const TRIAL_DAYS = 30;
         const ADMIN_PHONES = ['0586877411', '0584571914'];
         let adminUnlockedPhone = null;
         let selectedReviewRating = 5;
@@ -497,12 +564,50 @@
             return `${parts[2]}.${parts[1]}`;
         }
 
+        function formatFullDateHe(isoOrStr) {
+            if (!isoOrStr) return '—';
+            const d = new Date(isoOrStr);
+            if (Number.isNaN(d.getTime())) return String(isoOrStr);
+            return d.toLocaleDateString('he-IL');
+        }
+
         function getDayLabel(date) {
             const shortDate = formatShortDate(date);
             if (date === TODAY_DATE) return `היום • ${shortDate}`;
             if (date === TOMORROW_DATE) return `מחר • ${shortDate}`;
             if (date === DAY_AFTER_TOMORROW_DATE) return `מחרתיים • ${shortDate}`;
             return shortDate;
+        }
+
+        function parseTimeToMin(str, fallback) {
+            const m = String(str || '').match(/^(\d{1,2}):(\d{2})$/);
+            if (!m) return fallback;
+            return Number(m[1]) * 60 + Number(m[2]);
+        }
+
+        function generateSlotsFromConfig(startStr, endStr, stepMin) {
+            const start = parseTimeToMin(startStr, 540);
+            const end = parseTimeToMin(endStr, 1080);
+            const step = Math.max(15, Number(stepMin) || 60);
+            const slots = [];
+            for (let t = start; t <= end; t += step) slots.push(t);
+            return slots.length ? slots : [540, 660, 780, 900, 1020];
+        }
+
+        function ensureBusinessSubscriptionMeta(biz) {
+            const createdAt = biz.createdAt || new Date().toISOString();
+            const createdDate = new Date(createdAt);
+            const trialEndDate = new Date(createdDate.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000);
+            biz.createdAt = createdAt;
+            biz.trialEndsAt = biz.trialEndsAt || trialEndDate.toISOString();
+            biz.billingStartsAt = biz.billingStartsAt || biz.trialEndsAt;
+            biz.monthlyFee = MONTHLY_BUSINESS_FEE;
+            if (!biz.billingStatus) biz.billingStatus = 'trial';
+            const isTrialExpired = Date.now() >= new Date(biz.trialEndsAt).getTime();
+            return {
+                isTrialExpired,
+                daysLeft: Math.max(0, Math.ceil((new Date(biz.trialEndsAt).getTime() - Date.now()) / (24 * 60 * 60 * 1000)))
+            };
         }
 
         function getSlotsForDay(biz, date) {
@@ -512,7 +617,8 @@
                 return biz.openSlots[date];
             }
             if (date >= TODAY_DATE) {
-                return [540, 660, 780, 900, 1020];
+                const cfg = biz.hoursConfig || { start: '09:00', end: '18:00', step: 60 };
+                return generateSlotsFromConfig(cfg.start, cfg.end, cfg.step);
             }
             return [];
         }
@@ -550,10 +656,14 @@
                 const phoneKey = normalizePhone(u.phoneKey || u.phone);
                 return { ...u, phoneKey, roles: getUserRoles(u, phoneKey) };
             });
-            appState.businesses = (appState.businesses || []).map(b => ({
-                ...b,
-                photos: Array.isArray(b.photos) ? b.photos : []
-            }));
+            appState.businesses = (appState.businesses || []).map(b => {
+                ensureBusinessSubscriptionMeta(b);
+                return {
+                    ...b,
+                    photos: Array.isArray(b.photos) ? b.photos : [],
+                    hoursConfig: b.hoursConfig || { start: '09:00', end: '18:00', step: 60 }
+                };
+            });
             if (appState.currentUser) {
                 const phoneKey = normalizePhone(appState.currentUser.phoneKey || appState.currentUser.phone);
                 const matched = appState.users.find(u => u.phoneKey === phoneKey);
@@ -972,6 +1082,16 @@
             const neighborhood = document.getElementById('reg-biz-neighborhood').value;
             const street = document.getElementById('reg-biz-street').value.trim();
 
+            const hoursConfig = {
+                start: document.getElementById('reg-biz-open-start')?.value || '09:00',
+                end: document.getElementById('reg-biz-open-end')?.value || '18:00',
+                step: parseInt(document.getElementById('reg-biz-slot-step')?.value, 10) || 60
+            };
+            const defaultSlots = generateSlotsFromConfig(hoursConfig.start, hoursConfig.end, hoursConfig.step);
+
+            const now = new Date();
+            const trialEndsAt = new Date(now.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000).toISOString();
+
             const newBiz = {
                 id: 'biz_' + Date.now(),
                 ownerPhoneKey: phoneKey,
@@ -983,19 +1103,25 @@
                 houseNumber: document.getElementById('reg-biz-house').value.trim(),
                 rating: 5.0,
                 photos: [],
+                hoursConfig,
+                createdAt: now.toISOString(),
+                trialEndsAt,
+                billingStartsAt: trialEndsAt,
+                monthlyFee: MONTHLY_BUSINESS_FEE,
+                billingStatus: 'trial',
                 termsAccepted: true,
-                termsVersion: 'v1.0-5pct-monthly',
+                termsVersion: 'v2.0-40nis-monthly-1st-free',
                 termsSignedName: signatureName,
-                termsSignedAt: new Date().toISOString(),
+                termsSignedAt: now.toISOString(),
                 openSlots: {
-                    [TODAY_DATE]: [540, 660, 780, 900, 1020],
-                    [TOMORROW_DATE]: [540, 660, 780, 900, 1020],
-                    [DAY_AFTER_TOMORROW_DATE]: [540, 660, 780, 900, 1020]
+                    [TODAY_DATE]: [...defaultSlots],
+                    [TOMORROW_DATE]: [...defaultSlots],
+                    [DAY_AFTER_TOMORROW_DATE]: [...defaultSlots]
                 },
                 services: [{
                     id: 'srv_' + Date.now(),
                     name: document.getElementById('reg-biz-service').value.trim(),
-                    duration: 60,
+                    duration: hoursConfig.step,
                     price: parseInt(document.getElementById('reg-biz-price').value, 10) || 120
                 }]
             };
@@ -1022,14 +1148,14 @@
             }
             appState.currentUser = syncedUser;
 
-            logGAEvent('business_registered', `${newBiz.name} (${ownerGender}) [signed:${signatureName}]`);
+            logGAEvent('business_registered', `${newBiz.name} (40₪/mo, 1st month free, signed:${signatureName})`);
             saveState();
             updateUserPill();
             updateNavAccessStates();
             refreshProviderBusinessSelect();
             closeOnboardingModal();
             switchView('provider', true);
-            alert(`העסק "${newBiz.name}" נרשם, התקנון נחתם (${signatureName}) וסונכרן בהצלחה!${existingCust ? ' התפקידים לקוח + עסק פעילים יחד.' : ''}`);
+            alert(`העסק "${newBiz.name}" נרשם עם חודש ראשון חינם (40 ₪/חודש לאחר מכן). התקנון נחתם ע"י ${signatureName}.`);
         }
 
         function updateUserPill() {
@@ -1394,6 +1520,56 @@
                 : '<option value="">אין עסקים רשומים לטלפון שלך</option>';
         }
 
+        function saveBusinessHoursConfig(e) {
+            e.preventDefault();
+            const bizId = document.getElementById('provider-business-select').value;
+            const biz = getMyBusinesses().find(b => b.id === bizId);
+            if (!biz) return;
+            biz.hoursConfig = {
+                start: document.getElementById('hours-start').value || '09:00',
+                end: document.getElementById('hours-end').value || '18:00',
+                step: parseInt(document.getElementById('hours-step').value, 10) || 60
+            };
+            const baseSlots = generateSlotsFromConfig(biz.hoursConfig.start, biz.hoursConfig.end, biz.hoursConfig.step);
+            biz.openSlots = biz.openSlots || {};
+            const targetDate = document.getElementById('provider-date-select').value || TODAY_DATE;
+            biz.openSlots[targetDate] = [...baseSlots];
+            logGAEvent('business_hours_updated', `${biz.name} (${biz.hoursConfig.start}-${biz.hoursConfig.end})`);
+            saveState();
+            renderProviderDashboard();
+            applyFilters();
+            alert('שעות הפעילות נשמרו ועודכנו ליום הנבחר.');
+        }
+
+        function handleAddOpenSlot(e) {
+            e.preventDefault();
+            const bizId = document.getElementById('provider-business-select').value;
+            const biz = getMyBusinesses().find(b => b.id === bizId);
+            if (!biz) return;
+            const date = document.getElementById('add-slot-date').value || document.getElementById('provider-date-select').value || TODAY_DATE;
+            const startMin = parseTimeToMin(document.getElementById('add-slot-time').value, 660);
+            biz.openSlots = biz.openSlots || {};
+            const slots = new Set(getSlotsForDay(biz, date));
+            slots.add(startMin);
+            biz.openSlots[date] = [...slots].sort((a, b) => a - b);
+            document.getElementById('provider-date-select').value = date;
+            logGAEvent('slot_added', `${biz.name} ${date} ${formatMinToTime(startMin)}`);
+            saveState();
+            renderProviderDashboard();
+            applyFilters();
+        }
+
+        function removeOpenSlot(date, startMin) {
+            const bizId = document.getElementById('provider-business-select').value;
+            const biz = getMyBusinesses().find(b => b.id === bizId);
+            if (!biz) return;
+            biz.openSlots = biz.openSlots || {};
+            biz.openSlots[date] = getSlotsForDay(biz, date).filter(t => t !== startMin);
+            saveState();
+            renderProviderDashboard();
+            applyFilters();
+        }
+
         function addBusinessPhotoFromUrl() {
             const bizId = document.getElementById('provider-business-select').value;
             const url = document.getElementById('biz-photo-url').value.trim();
@@ -1453,15 +1629,38 @@
             const bizId = document.getElementById('provider-business-select').value;
             const selectedDate = document.getElementById('provider-date-select').value || TODAY_DATE;
             const biz = getMyBusinesses().find(b => b.id === bizId);
+            const banner = document.getElementById('provider-subscription-banner');
             if (!biz) {
+                banner.classList.add('hidden');
                 document.getElementById('provider-kpis').innerHTML = '';
                 document.getElementById('provider-photos-grid').innerHTML = '';
+                document.getElementById('provider-open-slots').innerHTML = '';
                 document.getElementById('provider-pending-list').innerHTML = '<p class="text-xs text-gray-500">אין עסק רשום למספר הטלפון המחובר כרגע.</p>';
                 document.getElementById('provider-timeline').innerHTML = '';
                 document.getElementById('provider-chat-panel').innerHTML = '';
                 document.getElementById('provider-chat-badge').textContent = '0 הודעות';
                 return;
             }
+
+            const sub = ensureBusinessSubscriptionMeta(biz);
+            banner.classList.remove('hidden');
+            if (biz.billingStatus === 'paid') {
+                banner.className = 'rounded-2xl p-4 border border-emerald-200 bg-emerald-50 text-emerald-900 text-xs font-bold';
+                banner.textContent = `✅ המנוי החודשי (${MONTHLY_BUSINESS_FEE} ₪) מסודר ושולם. תוקף הבא: ${formatFullDateHe(biz.trialEndsAt)}.`;
+            } else if (sub.isTrialExpired) {
+                banner.className = 'rounded-2xl p-4 border border-rose-300 bg-rose-50 text-rose-900 text-xs font-bold';
+                banner.textContent = `🔔 התראה: הסתיים חודש הניסיון החינמי (${formatFullDateHe(biz.trialEndsAt)}). יש להסדיר דמי מנוי חודשיים בסך ${MONTHLY_BUSINESS_FEE} ₪.`;
+            } else {
+                banner.className = 'rounded-2xl p-4 border border-amber-200 bg-amber-50 text-amber-900 text-xs font-bold';
+                banner.textContent = `🎁 חודש ראשון חינם (נותרו ${sub.daysLeft} ימים עד ${formatFullDateHe(biz.trialEndsAt)}). לאחר מכן: ${MONTHLY_BUSINESS_FEE} ₪ לחודש.`;
+            }
+
+            const cfg = biz.hoursConfig || { start: '09:00', end: '18:00', step: 60 };
+            document.getElementById('hours-start').value = cfg.start;
+            document.getElementById('hours-end').value = cfg.end;
+            document.getElementById('hours-step').value = String(cfg.step);
+            document.getElementById('add-slot-date').value = selectedDate;
+            document.getElementById('block-date').value = selectedDate;
 
             const photos = Array.isArray(biz.photos) ? biz.photos : [];
             document.getElementById('provider-photos-grid').innerHTML = photos.length
@@ -1472,6 +1671,15 @@
                     </div>`).join('')
                 : '<p class="text-xs text-gray-400 col-span-full">עדיין לא הועלו תמונות לעסק.</p>';
 
+            const openSlots = getSlotsForDay(biz, selectedDate);
+            document.getElementById('provider-open-slots').innerHTML = openSlots.length
+                ? openSlots.map(t => `
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-sky-100 text-sky-900 text-xs font-bold">
+                        ${formatMinToTime(t)}
+                        <button type="button" onclick="removeOpenSlot('${selectedDate}', ${t})" class="text-sky-700 hover:text-rose-700">✕</button>
+                    </span>`).join('')
+                : '<span class="text-xs text-gray-400">אין שעות פתוחות ליום זה.</span>';
+
             const dayApts = appState.appointments.filter(a => a.businessId === bizId && a.date === selectedDate);
             const confirmed = dayApts.filter(a => a.status === 'confirmed');
             const pending = appState.appointments.filter(a => a.businessId === bizId && a.status === 'pending');
@@ -1480,8 +1688,8 @@
             document.getElementById('provider-kpis').innerHTML = `
                 <div class="bg-white p-4 rounded-2xl border"><div class="text-xs text-gray-500">תורים מאושרים</div><div class="text-2xl font-extrabold">${confirmed.length}</div></div>
                 <div class="bg-white p-4 rounded-2xl border"><div class="text-xs text-gray-500">הכנסה יומית</div><div class="text-2xl font-extrabold text-emerald-600">${revenue} ₪</div></div>
-                <div class="bg-white p-4 rounded-2xl border"><div class="text-xs text-gray-500">עמלת פלטפורמה (5%)</div><div class="text-2xl font-extrabold text-amber-600">${(revenue * 0.05).toFixed(1)} ₪</div></div>
-                <div class="bg-white p-4 rounded-2xl border"><div class="text-xs text-gray-500">שעות פתוחות</div><div class="text-2xl font-extrabold text-brand-rose">${(biz.openSlots?.[selectedDate] || []).length}</div></div>
+                <div class="bg-white p-4 rounded-2xl border"><div class="text-xs text-gray-500">מנוי חודשי לעסק</div><div class="text-2xl font-extrabold text-amber-600">${biz.billingStatus === 'paid' ? 'שולם' : (sub.isTrialExpired ? `${MONTHLY_BUSINESS_FEE} ₪` : 'חינם')}</div></div>
+                <div class="bg-white p-4 rounded-2xl border"><div class="text-xs text-gray-500">שעות פתוחות</div><div class="text-2xl font-extrabold text-brand-rose">${openSlots.length}</div></div>
             `;
 
             document.getElementById('provider-pending-list').innerHTML = pending.length
@@ -1523,23 +1731,18 @@
                     }
                 }
             }
-            if (status === 'confirmed') {
-                apt.commissionRate = 0.05;
-                apt.commissionAmount = Number(((apt.price || 0) * 0.05).toFixed(2));
-                apt.commissionStatus = apt.commissionStatus || 'unpaid';
-            }
             logGAEvent(`booking_${status}`, apt.serviceName);
             saveState();
             renderProviderDashboard();
             applyFilters();
         }
 
-        function toggleCommissionSettled(aptId) {
-            const apt = appState.appointments.find(a => a.id === aptId);
-            if (!apt) return;
-            apt.commissionStatus = apt.commissionStatus === 'settled' ? 'unpaid' : 'settled';
-            apt.commissionSettledAt = apt.commissionStatus === 'settled' ? new Date().toISOString() : null;
-            logGAEvent('commission_status_toggled', `${apt.id} -> ${apt.commissionStatus}`);
+        function toggleBusinessBillingPaid(bizId) {
+            const biz = appState.businesses.find(b => b.id === bizId);
+            if (!biz) return;
+            biz.billingStatus = biz.billingStatus === 'paid' ? 'pending_payment' : 'paid';
+            biz.billingPaidAt = biz.billingStatus === 'paid' ? new Date().toISOString() : null;
+            logGAEvent('business_billing_toggled', `${biz.name} -> ${biz.billingStatus}`);
             saveState();
             renderAdminDashboard();
         }
@@ -1548,15 +1751,16 @@
             e.preventDefault();
             const bizId = document.getElementById('provider-business-select').value;
             if (!bizId) return;
-            const selectedDate = document.getElementById('provider-date-select').value || TODAY_DATE;
+            const selectedDate = document.getElementById('block-date').value || document.getElementById('provider-date-select').value || TODAY_DATE;
             const reason = document.getElementById('block-reason').value.trim() || 'חסימת יומן';
             const [h, m] = document.getElementById('block-start-time').value.split(':').map(Number);
             const startMin = h * 60 + m;
             const duration = parseInt(document.getElementById('block-duration').value, 10);
 
             const biz = appState.businesses.find(b => b.id === bizId);
-            if (biz?.openSlots?.[selectedDate]) {
-                biz.openSlots[selectedDate] = biz.openSlots[selectedDate].filter(t => t < startMin || t >= startMin + duration);
+            if (biz) {
+                const slots = getSlotsForDay(biz, selectedDate);
+                biz.openSlots[selectedDate] = slots.filter(t => t < startMin || t >= startMin + duration);
             }
 
             appState.appointments.push({
@@ -1570,7 +1774,8 @@
                 customerName: 'חסימת עסק',
                 status: 'blocked'
             });
-            logGAEvent('slot_blocked', `${formatMinToTime(startMin)} (${reason})`);
+            document.getElementById('provider-date-select').value = selectedDate;
+            logGAEvent('slot_blocked', `${selectedDate} ${formatMinToTime(startMin)} (${reason})`);
             saveState();
             renderProviderDashboard();
             applyFilters();
@@ -1579,38 +1784,45 @@
         function renderAdminDashboard() {
             const confirmed = appState.appointments.filter(a => a.status === 'confirmed');
             const gmv = confirmed.reduce((s, a) => s + (a.price || 0), 0);
-            const totalCommission = confirmed.reduce((s, a) => s + Number(a.commissionAmount ?? ((a.price || 0) * 0.05)), 0);
-            const settledCommission = confirmed
-                .filter(a => a.commissionStatus === 'settled')
-                .reduce((s, a) => s + Number(a.commissionAmount ?? ((a.price || 0) * 0.05)), 0);
-            const unpaidCommission = Math.max(0, totalCommission - settledCommission);
+
+            const bizSubs = appState.businesses.map(b => {
+                const sub = ensureBusinessSubscriptionMeta(b);
+                const due = b.billingStatus !== 'paid' && sub.isTrialExpired;
+                return { biz: b, sub, due };
+            });
+
+            const dueCount = bizSubs.filter(x => x.due).length;
+            const paidCount = bizSubs.filter(x => x.biz.billingStatus === 'paid').length;
+            const expectedMonthly = bizSubs.filter(x => x.due || x.biz.billingStatus === 'paid').length * MONTHLY_BUSINESS_FEE;
 
             const femaleUsers = appState.users.filter(u => u.gender !== 'male').length;
             const maleUsers = appState.users.filter(u => u.gender === 'male').length;
             document.getElementById('admin-kpis').innerHTML = `
                 <div class="bg-white p-5 rounded-2xl border"><div class="text-xs text-gray-500">עסקים רשומים</div><div class="text-2xl font-extrabold">${appState.businesses.length}</div></div>
                 <div class="bg-white p-5 rounded-2xl border"><div class="text-xs text-gray-500">משתמשים (👩 ${femaleUsers} / 👨 ${maleUsers})</div><div class="text-2xl font-extrabold">${appState.users.length}</div></div>
-                <div class="bg-white p-5 rounded-2xl border"><div class="text-xs text-gray-500">מחזור עסקאות</div><div class="text-2xl font-extrabold text-emerald-600">${gmv} ₪</div></div>
-                <div class="bg-white p-5 rounded-2xl border"><div class="text-xs text-gray-500">עמלת 5% (ממתין ${unpaidCommission.toFixed(2)} ₪ / נגבה ${settledCommission.toFixed(2)} ₪)</div><div class="text-2xl font-extrabold text-amber-600">${totalCommission.toFixed(2)} ₪</div></div>
+                <div class="bg-white p-5 rounded-2xl border"><div class="text-xs text-gray-500">מחזור תורים (ללא עמלת לקוח)</div><div class="text-2xl font-extrabold text-emerald-600">${gmv} ₪</div></div>
+                <div class="bg-white p-5 rounded-2xl border"><div class="text-xs text-gray-500">מנויי עסקים (40₪ • התראות: ${dueCount} • שולם: ${paidCount})</div><div class="text-2xl font-extrabold text-amber-600">${expectedMonthly} ₪</div></div>
             `;
 
-            document.getElementById('admin-commissions-list').innerHTML = confirmed.length
-                ? confirmed.map(a => {
-                    const biz = appState.businesses.find(b => b.id === a.businessId);
-                    const comm = Number(a.commissionAmount ?? ((a.price || 0) * 0.05)).toFixed(2);
-                    const isSettled = a.commissionStatus === 'settled';
+            document.getElementById('admin-subscriptions-list').innerHTML = bizSubs.length
+                ? bizSubs.map(({ biz, sub, due }) => {
+                    const statusBadge = biz.billingStatus === 'paid'
+                        ? '<span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 font-bold">✅ שולם (40 ₪)</span>'
+                        : (due
+                            ? '<span class="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-800 font-bold">🔔 נשלחה התראה – לחיוב 40 ₪</span>'
+                            : `<span class="px-2 py-0.5 rounded-lg bg-sky-100 text-sky-800 font-bold">🎁 חודש חינם (${sub.daysLeft} ימים)</span>`);
                     return `
-                        <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                                <strong>${escapeHtml(biz?.name || 'עסק')}</strong> • ${escapeHtml(getDayLabel(a.date))} ${formatMinToTime(a.startMin)} • ${escapeHtml(a.serviceName)} (${a.price || 0} ₪)
-                                <span class="text-amber-700 font-bold"> • עמלה: ${comm} ₪</span>
+                        <div class="py-3 flex flex-wrap items-center justify-between gap-2">
+                            <div class="space-y-0.5">
+                                <div><strong>${escapeHtml(biz.name)}</strong> • הרשמה: <strong>${formatFullDateHe(biz.createdAt)}</strong> • סיום חודש חינם: <strong>${formatFullDateHe(biz.trialEndsAt)}</strong></div>
+                                <div class="text-gray-500">${statusBadge} • חתימה: ${biz.termsAccepted ? escapeHtml(biz.termsSignedName || 'כן') : 'לא חתום'}</div>
                             </div>
-                            <button type="button" onclick="toggleCommissionSettled('${a.id}')" class="px-3 py-1 rounded-lg font-bold ${isSettled ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800 hover:bg-amber-200'}">
-                                ${isSettled ? '✅ נגבה (לחצי לביטול)' : '⏳ ממתין לגבייה (סמני שולם)'}
+                            <button type="button" onclick="toggleBusinessBillingPaid('${biz.id}')" class="px-3 py-1.5 rounded-lg font-bold ${biz.billingStatus === 'paid' ? 'bg-gray-100 text-gray-700' : 'bg-amber-500 text-white hover:bg-amber-600'}">
+                                ${biz.billingStatus === 'paid' ? 'בטל סימון שולם' : 'סמני שולם 40 ₪'}
                             </button>
                         </div>`;
                 }).join('')
-                : '<p class="text-gray-500 py-2">אין תורים מאושרים לחישוב עמלות עדיין.</p>';
+                : '<p class="text-gray-500 py-2">אין עסקים רשומים עדיין.</p>';
 
             document.getElementById('admin-users-list').innerHTML = appState.users.length
                 ? appState.users.map(u => `
@@ -1619,20 +1831,18 @@
                         <span class="text-gray-500">${escapeHtml(u.phone)} • ${escapeHtml(u.neighborhood || '')}</span>
                     </div>`).join('')
                 : '<p class="text-gray-500 py-2">עדיין לא נרשמו משתמשים.</p>';
+
             document.getElementById('admin-businesses-list').innerHTML = appState.businesses.length
                 ? appState.businesses.map(b => {
-                    const bizConfirmed = confirmed.filter(a => a.businessId === b.id);
-                    const bizComm = bizConfirmed.reduce((s, a) => s + Number(a.commissionAmount ?? ((a.price || 0) * 0.05)), 0);
-                    const bizUnpaid = bizConfirmed
-                        .filter(a => a.commissionStatus !== 'settled')
-                        .reduce((s, a) => s + Number(a.commissionAmount ?? ((a.price || 0) * 0.05)), 0);
+                    const sub = ensureBusinessSubscriptionMeta(b);
                     return `
                         <div class="py-2 flex flex-wrap justify-between gap-2">
                             <span><strong>${genderIcon(b.ownerGender)} ${escapeHtml(b.name)}</strong> • ${escapeHtml(b.category)}</span>
-                            <span class="text-gray-500">${escapeHtml(b.neighborhood)}, רח' ${escapeHtml(b.street)} • עמלה: ${bizComm.toFixed(2)} ₪ (לתשלום: ${bizUnpaid.toFixed(2)} ₪) • ${b.termsAccepted ? `✍️ חתום: ${escapeHtml(b.termsSignedName || 'כן')}` : '⚠️ לא חתום'}</span>
+                            <span class="text-gray-500">${escapeHtml(b.neighborhood)}, רח' ${escapeHtml(b.street)} • נרשם: ${formatFullDateHe(b.createdAt)} • סיום חינם: ${formatFullDateHe(b.trialEndsAt)} • ${sub.isTrialExpired ? 'חיוב פעיל' : 'חודש חינם'}</span>
                         </div>`;
                 }).join('')
                 : '<p class="text-gray-500 py-2">עדיין לא נרשמו עסקים.</p>';
+
             document.getElementById('ga-events-feed').innerHTML = appState.analyticsEvents.map(ev => `
                 <div class="py-2 text-xs flex justify-between">
                     <span><strong>${escapeHtml(ev.event)}</strong> – ${escapeHtml(ev.detail)}</span>
@@ -1652,6 +1862,8 @@
             document.getElementById('reg-biz-neighborhood').innerHTML = ALL_NEIGHBORHOODS.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
             document.getElementById('filter-date').value = TODAY_DATE;
             document.getElementById('provider-date-select').value = TODAY_DATE;
+            document.getElementById('add-slot-date').value = TODAY_DATE;
+            document.getElementById('block-date').value = TODAY_DATE;
             refreshProviderBusinessSelect();
             onCategoryFilterChange();
             updateUserPill();
